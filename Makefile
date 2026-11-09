@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 CC      = clang CFLAGS  = -Wall -Wextra -Werror -g -std=c11
 All compiled output (.o files and the program) goes here.
 This folder is listed in .gitignore, so Git never sees it.
@@ -17,3 +18,27 @@ run: $(TARGET) ./$(TARGET)
 clean: rm -rf $(BUILD)
 .PHONY: run clean
 
+=======
+# ====================================================
+# BUS STATION MANAGEMENT - MAKEFILE
+# ====================================================
+# HOW TO UPDATE: 
+# If you add a new module (for example, 'tickets.c'),
+# simply add 'src/tickets.c' to the SOURCES variable below!
+
+CC = gcc
+CFLAGS = -Wall -Iinclude
+TARGET = build/bus_app
+
+# List all your implementation (.c) files here 💻
+SOURCES = src/main.c src/functions1.c src/functions2.c
+
+all: $(TARGET)
+
+$(TARGET): $(SOURCES)
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(SOURCES) -o $(TARGET)
+
+clean:
+	rm -f build/*
+>>>>>>> 989b4458af4f9712261636b58511c73b89b14b3e

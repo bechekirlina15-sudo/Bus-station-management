@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Project 6 — Bus Station Management (skeleton)
 
 Singly linked list of bus departures, split into modules.
@@ -73,3 +74,33 @@ Check for memory leaks once the list works: `valgrind ./bus_station`
 - One branch per module: `git switch -c list-module`
 - Commit often, push your branch, open a pull request into `main`.
 - Before starting work each day: `git switch main && git pull`.
+=======
+# Bus-station-management
+
+
+INCLUDE:
+=======
+-each related functions are grouped together in a .h format
+
+
+src:
+===
+-contains the MAIN program
+-each .h file has its own .c equivalent
+
+
+build:
+=====
+-the junc that the compiler makes
+-don't worry about it lmao
+
+
+Makefile:
+========
+-compiles your project with a single command
+- unpaid manager
+
+
+NOTICE: make sure to comment and to describe your changes in the PUSH comment!
+~~~~~~
+>>>>>>> 989b4458af4f9712261636b58511c73b89b14b3e
