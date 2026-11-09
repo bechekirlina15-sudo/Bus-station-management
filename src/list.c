@@ -1,0 +1,53 @@
+/*
+ * list.c — Linked list operations. No user input/output in this file.
+ */
+#include <stdlib.h>
+
+#include "list.h"
+
+Departure *list_find(Departure *head, int number)
+{
+    // TODO: traverse with a pointer `cur` until cur->number == number.
+    (void) head; (void) number;
+    return NULL;
+}
+
+bool list_insert(Departure **head, Departure *node)
+{
+    // TODO: 1. refuse duplicates: if list_find(*head, node->number) != NULL return false.
+    //       2. empty list -> *head = node.
+    //       3. otherwise walk to the last node and link it (or insert at head).
+    (void) head; (void) node;
+    return false;
+}
+
+bool list_delete(Departure **head, int number)
+{
+    // TODO: keep two pointers (prev, cur).
+    //       Special case: deleting the first node changes *head.
+    //       Unlink the node, then free() it.
+    (void) head; (void) number;
+    return false;
+}
+
+void list_sort_by_time(Departure **head)
+{
+    // TODO: sort using time_compare().
+    //       Easiest: bubble sort that swaps node DATA (not links).
+    //       Careful: if you swap data, keep each node's `next` pointer untouched.
+    //       Advanced: insertion sort that relinks nodes into a new sorted list.
+    (void) head;
+}
+
+int list_length(Departure *head)
+{
+    // TODO: count nodes while traversing.
+    (void) head;
+    return 0;
+}
+
+void list_free(Departure **head)
+{
+    // TODO: save cur->next BEFORE free(cur), then move on. Finally *head = NULL.
+    (void) head;
+}
