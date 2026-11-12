@@ -23,14 +23,22 @@ Departure *list_find(Departure *head, int number)
 
 
 // Because this func will be used to insert departures, we insert at the end of the list to preserve order of departurs.
-
+// This function returnes True if insertion was succesful
+// Make sure to store func's return value and check if it was succesful when u use
 bool list_insert(Departure **head, Departure *node)
 {
-    // TODO: 1. refuse duplicates: if list_find(*head, node->number) != NULL return false.
-    //       2. empty list -> *head = node.
-    //       3. otherwise walk to the last node and link it (or insert at head).
-    (void) head; (void) node;
-    return false;
+    // The node passed to the func for insertion must exist
+    if (node == NULL)
+    {
+        return false;
+    }
+
+    // Departure id must be unique
+    if (list_find(*head, node->number) != NULL)
+    {
+        return false;
+    }
+    
 }
 
 bool list_delete(Departure **head, int number)
