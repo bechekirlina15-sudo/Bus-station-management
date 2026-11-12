@@ -38,7 +38,12 @@ bool list_insert(Departure **head, Departure *node)
     {
         return false;
     }
-    
+
+    node->next = NULL;
+
+    /// Case 1:
+    // Empty list of departers
+    if ()
 }
 
 bool list_delete(Departure **head, int number)
