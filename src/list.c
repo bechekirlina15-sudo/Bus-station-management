@@ -5,13 +5,12 @@
 
 #include "list.h"
 
-// A function that will look fo a number in a list, if num found func will return the address of that node
+// A function that will look fo a number in a list, if number was found func will return the address of that node
 // else it will return Null
 // so make sure you are storing the return value of the func in a ptr to a node
 Departure *list_find(Departure *head, int number)
 {
-
-    
+    for (departure *)
 }
 
 bool list_insert(Departure **head, Departure *node)
