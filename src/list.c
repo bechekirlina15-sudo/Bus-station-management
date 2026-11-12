@@ -65,13 +65,38 @@ bool list_insert(Departure **head, Departure *node)
     return true;
 }
 
+
+// Same as beffore check the return val of func
+// if deletion was succesful the function free element on it's own
 bool list_delete(Departure **head, int number)
 {
-    // TODO: keep two pointers (prev, cur).
-    //       Special case: deleting the first node changes *head.
-    //       Unlink the node, then free() it.
-    (void) head; (void) number;
-    return false;
+    // To delete an element from a list, we need to ptrs to traverse it
+    Departure *prev = NULL;
+    Departure *cur = *head;
+
+    // Keep traversing till we finde the number we want or we reached the end of the list
+    while (cur != NULL && cur->number != number)
+    {
+        prev = cur;
+        cur = cur->next;
+    }
+
+    if (cur = NULL)
+    {
+        return false;
+    }
+
+    if (prev == NULL)
+    {
+        *head = cur->next;
+
+    }
+
+    free(cur);
+    return true;
+
+
+
 }
 
 void list_sort_by_time(Departure **head)
