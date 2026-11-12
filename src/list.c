@@ -103,7 +103,15 @@ bool list_delete(Departure **head, int number)
 // Deliberately sorting the list by swapping the nodes
 void list_sort_by_time(Departure **head)
 {
+    Departure *sorted = NULL;
+    Departure *cur = *head;
 
+    while (cur != NULL)
+    {
+        Departure *next = cur->next;
+
+        if (sorted == NULL || time_compare(C))
+    }
 }
 
 int list_length(Departure *head)
