@@ -146,6 +146,9 @@ int list_length(Departure *head)
 
 void list_free(Departure **head)
 {
-    // TODO: save cur->next BEFORE free(cur), then move on. Finally *head = NULL.
-    (void) head;
+    Departure *cur = *head;
+    while (cur != NULL)
+    {
+        Departure *next = cur->next;
+    }
 }
