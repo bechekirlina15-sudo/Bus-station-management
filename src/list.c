@@ -150,5 +150,9 @@ void list_free(Departure **head)
     while (cur != NULL)
     {
         Departure *next = cur->next;
+        free(cur);
+        cur = next;
     }
+
+    *head = NULL;
 }
