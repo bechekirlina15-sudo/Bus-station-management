@@ -1,54 +1,122 @@
-/*
- * departure.c — Implementation of the single-departure and time helpers.
- */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "departure.h"
+#include "list.h"
 
-Departure *departure_create(int number, const char *destination, Time time,
-                            int capacity, int available)
+Departure *departure_create(
+    int departure_number,
+    char destination[100],
+    char departure_time[20],  
+    Bus assigned_bus   
+            //the manager deals with the busses available
+)
 {
-    // TODO: malloc a Departure, check for NULL,
-    //       copy the fields (use strncpy for destination and make sure it ends with '\0'),
-    //       set next = NULL, return the new node.
-    (void) number; (void) destination; (void) time;
-    (void) capacity; (void) available;
-    return NULL;
+    Departure *new_departure = (Departure *)malloc(sizeof(Departure));
+
+    if (new_departure == NULL) {
+        fprintf(stderr, "Error: Memory allocation failed!\n");
+        return NULL; // we can change how it is handled later :) 
 }
+    // 2. Assign the parameters to the struct fields
+    new_departure->departure_number = departure_number;
+    
+    // Use strcpy for strings since they are character arrays
+    strcpy(new_departure->destination, destination);
+    strcpy(new_departure->departure_time, departure_time);
+    
+    new_departure->assigned_bus = assigned_bus;                   //the assigned bus already exists in the linked list of busses u_u
+    
+    // Initial available seats start equal to the total bus capacity, because no one reserved a seat yet
+    new_departure->available_seats = assigned_bus.bus_capacity; 
+    new_departure->next = NULL;
+
+    return new_departure;
+}
+
+void add_departure(           //this is the func that callls create departure and adds it to the list
+    Departure **head,
+    int departure_number,
+    char destination[100],
+    char departure_time[20],
+    Bus assigned_bus 
+)
+{
+    Departure *new_departure = create_departure(departure_number, destination, departure_time, assigned_bus);
+    if (new_departure == NULL) {
+        return; // Allocation failed, bail out safely
+    }
+
+    list_insert( head,new_departure);
+}
+
 
 void departure_print_header(void)
 {
-    // TODO: print column titles, e.g.
-    //       "No.   Destination          Time   Capacity  Available"
+    printf("+--------+----------------------+------------+------------+------------+\n"); //asthetics amiright :]
+    
+    // column titles
+    printf("| %-6s | %-20s | %-10s | %-10s | %-10s |\n", 
+           "No.", "Destination", "Time", "Capacity", "Available");
+           
+    //line underneath the header
+    printf("+--------+----------------------+------------+------------+------------+\n");
 }
+
+
 
 void departure_print(const Departure *d)
 {
-    // TODO: print one row aligned with the header.
-    //       Tip: "%02d:%02d" prints time as 08:05.
-    (void) d;
+    if (d == NULL) {
+        return;
+    }
+
+    // Print a single row matching the column widths and pipes
+    printf("| %-6d | %-20s | %-10s | %-10d | %-10d |\n",
+           d->departure_number,
+           d->destination,
+           d->departure_time,
+           d->assigned_bus.bus_capacity,
+           d->available_seats);
+
+    //line underneath the departure info
+    printf("+--------+----------------------+------------+------------+------------+\n");
 }
 
-bool departure_is_full(const Departure *d)
+
+
+void print_departure_list(Departure *head) {
+    departure_print_header();
+    
+    Departure *current = head;
+    while (current != NULL) {
+        departure_print(current);
+        current = current->next;
+    }
+
+}
+
+
+
+void print_ordered_departure_list(Departure **head){
+
+
+    list_sort_by_time(head);
+    print_departure_list(*head);
+}
+
+
+
+
+bool departure_is_full(Departure *departure)
 {
-    // TODO: return true when no seats are available.
-    (void) d;
+    // the number of available seats decreases every time one reserves a seat ( U =U)/
+    if (departure->available_seats == 0)
+     {
+        return true;
+     }
+    
     return false;
 }
 
-int time_compare(Time a, Time b)
-{
-    // TODO: compare hours first, then minutes.
-    //       Tip: converting both to minutes since midnight makes it one subtraction.
-    (void) a; (void) b;
-    return 0;
-}
-
-bool time_is_valid(Time t)
-{
-    // TODO: check 0 <= hour <= 23 and 0 <= minute <= 59.
-    (void) t;
-    return false;
-}

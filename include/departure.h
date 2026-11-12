@@ -1,58 +1,54 @@
-/*
- * departure.h — The data: what a departure IS.
- *
- * Defines the Time and Departure types (the linked-list node)
- * and small helpers that work on ONE departure or ONE time.
- *
- * Depends on: nothing (bottom layer).
- */
 #ifndef DEPARTURE_H
 #define DEPARTURE_H
 
 #include <stdbool.h>
 
-#define MAX_DEST 50   // max length of a destination name (incl. '\0')
+typedef struct {
+    int bus_number;
+    int bus_capacity;
+} Bus;
 
-/* A clock time, e.g. 14:30 */
-typedef struct
-{
-    int hour;    // 0 - 23
-    int minute;  // 0 - 59
-} Time;
-
-/* One node of the singly linked list */
-typedef struct Departure
-{
-    int  number;                  // unique departure number (the "key")
-    char destination[MAX_DEST];
-    Time time;                    // departure time
-    int  capacity;                // total seats on the bus
-    int  available;               // seats still free (0 <= available <= capacity)
-    struct Departure *next;       // next node, NULL at the end of the list
+// Departure node struct for the linked list
+typedef struct Departure {
+    int departure_number;
+    char destination[100];
+    char departure_time[20]; //handeled by input
+    Bus assigned_bus;
+    int available_seats;
+    struct Departure *next;
 } Departure;
 
-/* ---------- Departure helpers ---------- */
+/* Create a new departure node (allocates memory and initializes fields) */
+Departure *departure_create(
+    int departure_number,
+    char destination[100],
+    char departure_time[20],
+    Bus assigned_bus
+);
 
-/* Allocate a new node with malloc, fill its fields, set next = NULL.
-   Returns NULL if malloc fails. */
-Departure *departure_create(int number, const char *destination, Time time,
-                            int capacity, int available);
+/* Calls departure_create and inserts the node into the linked list */
+void add_departure(
+    Departure **head,
+    int departure_number,
+    char destination[100],
+    char departure_time[20],
+    Bus assigned_bus
+);
 
-/* Print the column titles for a table of departures. */
+/* Prints the ASCII table header */
 void departure_print_header(void);
 
-/* Print one departure as a single table row. */
+/* Prints a single departure row */
 void departure_print(const Departure *d);
 
-/* True if this bus has no free seats left. */
-bool departure_is_full(const Departure *d);
+/* Traverses and prints the entire list of departures */
+void print_departure_list(Departure *head);
 
-/* ---------- Time helpers ---------- */
+/* Sorts the list chronologically by time and prints it */
+void print_ordered_departure_list(Departure **head);
 
-/* Returns <0 if a is earlier than b, 0 if equal, >0 if a is later. */
-int time_compare(Time a, Time b);
-
-/* True if hour is 0-23 and minute is 0-59. */
-bool time_is_valid(Time t);
+/* Checks if a departure has zero available seats left */
+bool departure_is_full(Departure *departure);
 
 #endif
+
