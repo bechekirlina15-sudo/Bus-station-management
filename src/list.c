@@ -21,6 +21,9 @@ Departure *list_find(Departure *head, int number)
     return NULL;
 }
 
+
+// Because this func will be used to insert departures, we insert at the end of the list to preserve order of departurs.
+
 bool list_insert(Departure **head, Departure *node)
 {
     // TODO: 1. refuse duplicates: if list_find(*head, node->number) != NULL return false.
