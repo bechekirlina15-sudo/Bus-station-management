@@ -39,11 +39,30 @@ bool list_insert(Departure **head, Departure *node)
         return false;
     }
 
+    // Node will be at the end of the list, so gotta point to NULL
     node->next = NULL;
 
     /// Case 1:
     // Empty list of departers
-    if ()
+    if (*head == NULL)
+    {
+        *head = node;
+        return true;
+    }
+
+
+    ///Case 2:
+    // Append at the enf of the list
+    Departure *temp = *head;
+
+    // reach the end of list
+    while (temp->next != NULL)
+    {
+        temp = temp->next;
+    }
+    // Attatch node
+    cur->next = node;
+    return true;
 }
 
 bool list_delete(Departure **head, int number)
