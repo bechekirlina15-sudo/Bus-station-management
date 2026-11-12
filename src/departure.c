@@ -52,6 +52,13 @@ void add_departure(           //this is the func that callls create departure an
 }
 
 
+
+void delete_departure(Departure **head, int departure_number) {
+
+
+    list_remove_departure(head, departure_number);   //the list function takes care of the special cases :=}
+}
+
 void departure_print_header(void)
 {
     printf("+--------+----------------------+------------+------------+------------+\n"); //asthetics amiright :]

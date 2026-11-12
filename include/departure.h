@@ -26,6 +26,8 @@ Departure *departure_create(
     Bus assigned_bus
 );
 
+void delete_departure(Departure **head, int departure_number);
+
 /* Calls departure_create and inserts the node into the linked list */
 void add_departure(
     Departure **head,
