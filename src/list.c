@@ -103,11 +103,7 @@ bool list_delete(Departure **head, int number)
 // Deliberately sorting the list by swapping the nodes
 void list_sort_by_time(Departure **head)
 {
-    // TODO: sort using time_compare().
-    //       Easiest: bubble sort that swaps node DATA (not links).
-    //       Careful: if you swap data, keep each node's `next` pointer untouched.
-    //       Advanced: insertion sort that relinks nodes into a new sorted list.
-    (void) head;
+
 }
 
 int list_length(Departure *head)
