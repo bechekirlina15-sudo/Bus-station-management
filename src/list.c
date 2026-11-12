@@ -10,7 +10,15 @@
 // so make sure you are storing the return value of the func in a ptr to a node
 Departure *list_find(Departure *head, int number)
 {
-    for (departure *)
+    for (departure *ptr = head; ptr != NULL; ptr = ptr->next)
+    {
+        if (ptr->number == number)
+        {
+            return ptr;
+        }
+    }
+
+    return NULL;
 }
 
 bool list_insert(Departure **head, Departure *node)
