@@ -99,6 +99,8 @@ bool list_delete(Departure **head, int number)
 
 }
 
+
+// Deliberately sorting the list by swapping the nodes
 void list_sort_by_time(Departure **head)
 {
     // TODO: sort using time_compare().
