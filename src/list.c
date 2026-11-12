@@ -110,15 +110,38 @@ void list_sort_by_time(Departure **head)
     {
         Departure *next = cur->next;
 
-        if (sorted == NULL || time_compare(C))
-    }
-}
+        if (sorted == NULL || time_compare(cur->time, sorted->time) < 0)
+        {
+            cur->next = sorted;
+            sorted = cur;
+        }
+        else
+        {
+            Departure *pos = sorted;
+            while (pos->next != NULL && time_compare(pos->next->time, cur->time) <= 0)
+            {
+                pos = pos->next;
 
+            }
+
+            cur->next = pos->next;
+            pos->next = cur;
+        }
+
+        cur = next;
+    }
+
+    *head = sorted;
+}
+// counts nodes after 1 traversal
 int list_length(Departure *head)
 {
-    // TODO: count nodes while traversing.
-    (void) head;
-    return 0;
+    int c = 0;
+    for (Departure *cur = head; cur != NULL; cur = cur->next)
+    {
+        count++;
+    }
+    return count;
 }
 
 void list_free(Departure **head)
