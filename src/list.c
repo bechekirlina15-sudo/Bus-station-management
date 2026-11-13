@@ -101,6 +101,7 @@ bool list_delete(Departure **head, int number)
 
 
 // Deliberately sorting the list by swapping the nodes
+// Function takes the & of the head of the list, it will sort it and return nothing
 void list_sort_by_time(Departure **head)
 {
     Departure *sorted = NULL;
