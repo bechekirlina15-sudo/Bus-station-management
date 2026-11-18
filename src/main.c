@@ -1,44 +1,38 @@
-/*
- * main.c — Program entry point. Only the main loop lives here.
- *
- * The list head is owned by main and passed to the features.
- *
- * Depends on: menu.h, station.h, list.h
- */
-#include <stdio.h>
-
+#include <stdio.h>    
+#include "resevation.h"
 #include "departure.h"
 #include "list.h"
 #include "station.h"
 #include "menu.h"
 
-int main(void)
-{
-    Departure *head = NULL;   // empty list at start
-    int choice;
 
-    do
-    {
-        menu_show();
-        choice = menu_get_choice();
+int main(){
 
-        switch (choice)
-        {
-            case MENU_ADD:             op_add_departure(&head);      break;
-            case MENU_DELETE:          op_delete_departure(&head);   break;
-            case MENU_MODIFY_TIME:     op_modify_time(head);         break;
-            case MENU_SEARCH_DEST:     op_search_destination(head);  break;
-            case MENU_RESERVE:         op_reserve_seat(head);        break;
-            case MENU_CANCEL:          op_cancel_reservation(head);  break;
-            case MENU_DISPLAY_ALL:     op_display_all(head);         break;
-            case MENU_DISPLAY_BY_TIME: op_display_by_time(&head);    break;
-            case MENU_STATISTICS:      op_display_statistics(head);  break;
-            case MENU_EXIT:            break;
-        }
-    }
-    while (choice != MENU_EXIT);
+  show_project_info();
 
-    list_free(&head);         // feature 10: free memory before exiting
-    printf("Goodbye!\n");
-    return 0;
+   //because why not
+
+  char user_status[20];
+
+  user_status = determine_user();//to find out if its a worker or a client
+  load_files(user_status);
+  login(user_status);
+
+
+  do{
+    show_menu(user_status);
+    choice = take_user_choice(user_status);
+    do_the_task(user_status,choice);
+  
+
+
+
+}while(choice != "QUIT" );  //quit is 0 for both
+
+
+
+
+
 }
+reservation.c:
+//save reservation
