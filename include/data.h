@@ -1,0 +1,25 @@
+/* include/data.h */
+#ifndef DATA_H
+#define DATA_H
+
+#include "departure.h"
+#include "station.h"
+
+#define FILE_BUSES              "files/info/buses.txt"
+#define FILE_CURRENT_DEPARTURES "files/info/current_departures.txt"
+#define FILE_DESTINATIONS       "files/info/destinations.txt"
+#define FILE_OLD_DEPARTURES     "files/info/old_departures.txt"
+#define FILE_RESERVATIONS       "files/info/reservation.txt"
+
+#define FILE_PASS_CLIENT        "files/login/passwclient.txt"
+#define FILE_PASS_WORKER        "files/login/passworker.txt"
+
+extern Departure *current_departure;
+extern Departure *past_departure;
+extern Bus *buses;
+extern Destination *destinations;
+
+extern char current_username[64];
+extern char user_status[20];
+
+#endif

@@ -1,129 +1,186 @@
+#include "departure.h"
+#include "list.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "departure.h"
-#include "list.h"
-
 Departure *departure_create(
     int departure_number,
     char destination[100],
-    char departure_time[20],  
-    Bus assigned_bus   
-            //the manager deals with the busses available
-)
-{
-    Departure *new_departure = (Departure *)malloc(sizeof(Departure));
+    Time departure_time,
+    Bus assigned_bus,
+    int available_seats
+) {
+    Departure *node = malloc(sizeof(Departure));
+    if (node == NULL) {
+        return NULL;
+    }
 
-    if (new_departure == NULL) {
-        fprintf(stderr, "Error: Memory allocation failed!\n");
-        return NULL; // we can change how it is handled later :) 
-}
-    // 2. Assign the parameters to the struct fields
-    new_departure->departure_number = departure_number;
-    
-    // Use strcpy for strings since they are character arrays
-    strcpy(new_departure->destination, destination);
-    strcpy(new_departure->departure_time, departure_time);
-    
-    new_departure->assigned_bus = assigned_bus;                   //the assigned bus already exists in the linked list of busses u_u
-    
-    // Initial available seats start equal to the total bus capacity, because no one reserved a seat yet
-    new_departure->available_seats = assigned_bus.bus_capacity; 
-    new_departure->next = NULL;
+    node->departure_number = departure_number;
+    strncpy(node->destination, destination, sizeof(node->destination) - 1);
+    node->destination[sizeof(node->destination) - 1] = '\0';
+    node->departure_time = departure_time;
+    node->assigned_bus = assigned_bus;
+    node->available_seats = available_seats;
+    node->next = NULL;
 
-    return new_departure;
+    return node;
 }
 
-void add_departure(           //this is the func that callls create departure and adds it to the list
+void add_departure(
     Departure **head,
     int departure_number,
     char destination[100],
-    char departure_time[20],
-    Bus assigned_bus 
-)
-{
-    Departure *new_departure = create_departure(departure_number, destination, departure_time, assigned_bus);
-    if (new_departure == NULL) {
-        return; // Allocation failed, bail out safely
-    }
-
-    list_insert( head,new_departure);
-}
-
-
-
-void delete_departure(Departure **head, int departure_number) {
-
-
-    list_remove_departure(head, departure_number);   //the list function takes care of the special cases :=}
-}
-
-void departure_print_header(void)
-{
-    printf("+--------+----------------------+------------+------------+------------+\n"); //asthetics amiright :]
-    
-    // column titles
-    printf("| %-6s | %-20s | %-10s | %-10s | %-10s |\n", 
-           "No.", "Destination", "Time", "Capacity", "Available");
-           
-    //line underneath the header
-    printf("+--------+----------------------+------------+------------+------------+\n");
-}
-
-
-
-void departure_print(const Departure *d)
-{
-    if (d == NULL) {
+    Time departure_time,
+    Bus assigned_bus,
+    int available_seats
+) {
+    if (head == NULL) {
         return;
     }
 
-    // Print a single row matching the column widths and pipes
-    printf("| %-6d | %-20s | %-10s | %-10d | %-10d |\n",
-           d->departure_number,
-           d->destination,
-           d->departure_time,
-           d->assigned_bus.bus_capacity,
-           d->available_seats);
+    Departure *node = departure_create(
+        departure_number,
+        destination,
+        departure_time,
+        assigned_bus,
+        available_seats
+    );
+    if (node == NULL) {
+        return;
+    }
 
-    //line underneath the departure info
-    printf("+--------+----------------------+------------+------------+------------+\n");
+    if (!list_insert(head, node)) {
+        free(node);
+    }
 }
 
+void delete_departure(Departure **head, int departure_number) {
+    if (head == NULL) {
+        return;
+    }
+    list_delete(head, departure_number);
+}
 
+int time_compare(Time a, Time b) {
+    if (a.hours != b.hours) {
+        return (a.hours < b.hours) ? -1 : 1;
+    }
+    if (a.minutes != b.minutes) {
+        return (a.minutes < b.minutes) ? -1 : 1;
+    }
+    return 0;
+}
+
+bool departure_is_full(Departure *departure) {
+    if (departure == NULL) {
+        return true;
+    }
+    return departure->available_seats <= 0;
+}
+
+void departure_print_header(void) {
+    printf("%-8s %-20s %-8s %-10s %-8s\n",
+           "No.", "Destination", "Time", "Bus ID", "Seats");
+    printf("------------------------------------------------------------\n");
+}
+
+void departure_print(const Departure *d) {
+    if (d == NULL) {
+        return;
+    }
+    printf("%-8d %-20s %02d:%02d    %-10s %-8d\n",
+           d->departure_number,
+           d->destination,
+           d->departure_time.hours,
+           d->departure_time.minutes,
+           d->assigned_bus.bus_id,
+           d->available_seats);
+}
 
 void print_departure_list(Departure *head) {
     departure_print_header();
-    
     Departure *current = head;
     while (current != NULL) {
         departure_print(current);
         current = current->next;
     }
-
 }
 
-
-
-void print_ordered_departure_list(Departure **head){
-
-
+void print_ordered_departure_list(Departure **head) {
+    if (head == NULL) {
+        print_departure_list(NULL);
+        return;
+    }
     list_sort_by_time(head);
     print_departure_list(*head);
 }
 
 
+void Load_departures(const char *path, Departure **head) {
+    if (path == NULL || head == NULL) {
+        return;
+    }
 
+    FILE *file = fopen(path, "r");
+    if (file == NULL) {
+        return;
+    }
 
-bool departure_is_full(Departure *departure)
-{
-    // the number of available seats decreases every time one reserves a seat ( U =U)/
-    if (departure->available_seats == 0)
-     {
-        return true;
-     }
-    
-    return false;
+    char line[256];
+    while (fgets(line, sizeof(line), file) != NULL) {
+        int dep_num;
+        char dest[100];
+        Time t;
+        Bus bus;
+        bus.bus_capacity = 0;
+        bus.bus_id[0] = '\0';
+        int seats;
+
+        if (line[0] == '\n' || line[0] == '\r' || line[0] == '\0') {
+            continue;
+        }
+
+        if (sscanf(line, "%d;%99[^;];%d;%d;%19[^;];%d",
+                   &dep_num, dest, &t.hours, &t.minutes, bus.bus_id, &seats) == 6) {
+            if (t.hours < 0 || t.hours >= 24 || t.minutes < 0 || t.minutes >= 60 || seats < 0) {
+                continue;
+            }
+            Departure *node = departure_create(dep_num, dest, t, bus, seats);
+            if (node == NULL) {
+                perror("Failed to allocate Departure node");
+                break;
+            }
+            if (!list_insert(head, node)) {
+                free(node);
+            }
+        }
+    }
+
+    fclose(file);
 }
 
+void save_departures(const char *path, Departure *head) {
+    if (path == NULL) {
+        return;
+    }
+
+    FILE *file = fopen(path, "w");
+    if (file == NULL) {
+        return;
+    }
+
+    Departure *current = head;
+    while (current != NULL) {
+        fprintf(file, "%d;%s;%d;%d;%s;%d\n",
+                current->departure_number,
+                current->destination,
+                current->departure_time.hours,
+                current->departure_time.minutes,
+                current->assigned_bus.bus_id,
+                current->available_seats);
+        current = current->next;
+    }
+
+    fclose(file);
+}

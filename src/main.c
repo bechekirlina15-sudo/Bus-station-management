@@ -1,38 +1,26 @@
-#include <stdio.h>    
+#include <stdio.h>
+#include <string.h>
+#include "data.h"
 #include "resevation.h"
 #include "departure.h"
 #include "list.h"
 #include "station.h"
-#include "menu.h"
+#include "helper.h"
 
 
-int main(){
+int main(void) {
+    show_project_info();
 
-  show_project_info();
+    strcpy(user_status, determine_user()); // sets the global variable
+    load_files();
+    authentication();  //sign in or login
 
-   //because why not
+    int choice;
+    do {
+        show_menu();
+        choice = take_user_choice();
+        do_the_task(choice);
+    } while (choice != 0);
 
-  char user_status[20];
-
-  user_status = determine_user();//to find out if its a worker or a client
-  load_files(user_status);
-  login(user_status);
-
-
-  do{
-    show_menu(user_status);
-    choice = take_user_choice(user_status);
-    do_the_task(user_status,choice);
-  
-
-
-
-}while(choice != "QUIT" );  //quit is 0 for both
-
-
-
-
-
+    return 0;
 }
-reservation.c:
-//save reservation

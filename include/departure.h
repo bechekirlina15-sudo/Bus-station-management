@@ -2,9 +2,18 @@
 #define DEPARTURE_H
 
 #include <stdbool.h>
+#include <stdio.h>
+
+//add time, date struct
+//time compare function
 
 typedef struct {
-    int bus_number;
+    int hours;
+    int minutes;
+} Time;
+
+typedef struct {
+    char bus_id[20];
     int bus_capacity;
 } Bus;
 
@@ -12,7 +21,7 @@ typedef struct {
 typedef struct Departure {
     int departure_number;
     char destination[100];
-    char departure_time[20]; //handeled by input
+    Time departure_time; //handeled by input
     Bus assigned_bus;
     int available_seats;
     struct Departure *next;
@@ -22,8 +31,9 @@ typedef struct Departure {
 Departure *departure_create(
     int departure_number,
     char destination[100],
-    char departure_time[20],
-    Bus assigned_bus
+    Time departure_time,
+    Bus assigned_bus,
+    int available_seats
 );
 
 void delete_departure(Departure **head, int departure_number);
@@ -33,8 +43,9 @@ void add_departure(
     Departure **head,
     int departure_number,
     char destination[100],
-    char departure_time[20],
-    Bus assigned_bus
+    Time departure_time,
+    Bus assigned_bus,
+    int available_seats
 );
 
 /* Prints the ASCII table header */
@@ -52,5 +63,10 @@ void print_ordered_departure_list(Departure **head);
 /* Checks if a departure has zero available seats left */
 bool departure_is_full(Departure *departure);
 
-#endif
+int time_compare(Time a,Time b);
 
+/* In departure.h */
+void Load_departures(const char *path, Departure **head);
+void save_departures(const char *path, Departure *head);
+
+#endif
