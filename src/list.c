@@ -5,49 +5,155 @@
 
 #include "list.h"
 
+// A function that will look fo a number in a list, if number was found func will return the address of that node
+// else it will return Null
+// so make sure you are storing the return value of the func in a ptr to a node
 Departure *list_find(Departure *head, int number)
 {
-    // TODO: traverse with a pointer `cur` until cur->number == number.
-    (void) head; (void) number;
+    for (departure *ptr = head; ptr != NULL; ptr = ptr->next)
+    {
+        if (ptr->number == number)
+        {
+            return ptr;
+        }
+    }
+
     return NULL;
 }
 
+
+// Because this func will be used to insert departures, we insert at the end of the list to preserve order of departurs.
+// This function returnes True if insertion was succesful
+// Make sure to store func's return value and check if it was succesful when u use
 bool list_insert(Departure **head, Departure *node)
 {
-    // TODO: 1. refuse duplicates: if list_find(*head, node->number) != NULL return false.
-    //       2. empty list -> *head = node.
-    //       3. otherwise walk to the last node and link it (or insert at head).
-    (void) head; (void) node;
-    return false;
+    // The node passed to the func for insertion must exist
+    if (node == NULL)
+    {
+        return false;
+    }
+
+    // Departure id must be unique
+    if (list_find(*head, node->number) != NULL)
+    {
+        return false;
+    }
+
+    // Node will be at the end of the list, so gotta point to NULL
+    node->next = NULL;
+
+    /// Case 1:
+    // Empty list of departers
+    if (*head == NULL)
+    {
+        *head = node;
+        return true;
+    }
+
+
+    ///Case 2:
+    // Append at the enf of the list
+    Departure *temp = *head;
+
+    // reach the end of list
+    while (temp->next != NULL)
+    {
+        temp = temp->next;
+    }
+    // Attatch node
+    cur->next = node;
+    return true;
 }
 
+
+// Same as beffore check the return val of func
+// if deletion was succesful the function free element on it's own
 bool list_delete(Departure **head, int number)
 {
-    // TODO: keep two pointers (prev, cur).
-    //       Special case: deleting the first node changes *head.
-    //       Unlink the node, then free() it.
-    (void) head; (void) number;
-    return false;
+    // To delete an element from a list, we need to ptrs to traverse it
+    Departure *prev = NULL;
+    Departure *cur = *head;
+
+    // Keep traversing till we finde the number we want or we reached the end of the list
+    while (cur != NULL && cur->number != number)
+    {
+        prev = cur;
+        cur = cur->next;
+    }
+
+    if (cur = NULL)
+    {
+        return false;
+    }
+
+    if (prev == NULL)
+    {
+        *head = cur->next;
+
+    }
+
+    free(cur);
+    return true;
+
+
+
 }
 
+
+// Deliberately sorting the list by swapping the nodes
+// Function takes the & of the head of the list, it will sort it and return nothing
 void list_sort_by_time(Departure **head)
 {
-    // TODO: sort using time_compare().
-    //       Easiest: bubble sort that swaps node DATA (not links).
-    //       Careful: if you swap data, keep each node's `next` pointer untouched.
-    //       Advanced: insertion sort that relinks nodes into a new sorted list.
-    (void) head;
-}
+    Departure *sorted = NULL;
+    Departure *cur = *head;
 
+    while (cur != NULL)
+    {
+        Departure *next = cur->next;
+
+        if (sorted == NULL || time_compare(cur->time, sorted->time) < 0)
+        {
+            cur->next = sorted;
+            sorted = cur;
+        }
+        else
+        {
+            Departure *pos = sorted;
+            while (pos->next != NULL && time_compare(pos->next->time, cur->time) <= 0)
+            {
+                pos = pos->next;
+
+            }
+
+            cur->next = pos->next;
+            pos->next = cur;
+        }
+
+        cur = next;
+    }
+
+    *head = sorted;
+}
+// counts nodes after 1 traversal
 int list_length(Departure *head)
 {
-    // TODO: count nodes while traversing.
-    (void) head;
-    return 0;
+    int c = 0;
+    for (Departure *cur = head; cur != NULL; cur = cur->next)
+    {
+        count++;
+    }
+    return count;
 }
 
 void list_free(Departure **head)
 {
-    // TODO: save cur->next BEFORE free(cur), then move on. Finally *head = NULL.
-    (void) head;
+    Departure *cur = *head;
+    while (cur != NULL)
+    {
+        Departure *next = cur->next;
+        free(cur);
+        cur = next;
+    }
+
+    *head = NULL;
 }
