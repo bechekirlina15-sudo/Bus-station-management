@@ -163,8 +163,7 @@ static bool is_valid_field(const char *text)
     return true;
 }
 
-/* Adds a copy of creds at the end of the list.
-   The file is updated later, when save_..._logins() runs at quit. */
+// Adds a copy of creds at the end of the list
 static bool register_login(Credentials **head, const Credentials *creds)
 {
     if (head == NULL || creds == NULL) {
@@ -174,7 +173,7 @@ static bool register_login(Credentials **head, const Credentials *creds)
         return false;
     }
     if (find_login(*head, creds->username) != NULL) {
-        return false;                      /* username already taken */
+        return false;          // username taken
     }
 
     Credentials *node = malloc(sizeof(Credentials));
@@ -188,8 +187,9 @@ static bool register_login(Credentials **head, const Credentials *creds)
     node->password[MAX_LOGIN_LEN - 1] = ‘\0’;
     node->next = NULL;
 
+    // First account
     if (*head == NULL) {
-        *head = node;                      /* first account */
+        *head = node;
         return true;
     }
 
@@ -202,7 +202,7 @@ static bool register_login(Credentials **head, const Credentials *creds)
 }
 
 
-/* -——— Public functions (called from helper.c) -——— */
+// Creating the funcs
 
 bool check_worker_login(const Credentials *creds)
 {
