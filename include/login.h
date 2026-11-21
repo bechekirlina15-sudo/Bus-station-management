@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #ifndef LOGIN_H
 #define LOGIN_H
 
@@ -24,6 +25,12 @@ void save_user_logins(Credentials **head, const char *path);
 
 
 // Login check: True only if both username and password are correct!
+bool check_worker_login(const Credentials *creds);
+bool check_client_login(const Credentials *creds);
 
+/* Sign up: adds a new account to the list.
+   Returns false if the username is taken or a field is empty / contains ‘;’ */
+bool register_worker(const Credentials *creds);
+bool register_client(const Credentials *creds);
 
 #endif
