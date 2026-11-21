@@ -159,10 +159,10 @@ void load_files(const char *user_status) {
   load_destination();
 
   if (strcmp(user_status, "worker") == 0) {
-    load_worker_logins();
+    load_worker_logins(&worker_logins, FILE_PASS_WORKER);
   } else {
     load_reservation();
-    load_user_logins();
+    load_user_logins(&client_logins, FILE_PASS_CLIENT);
   }
 }
 
@@ -174,8 +174,8 @@ void save_and_quit(void) {
   save_reservation();
 
   if (strcmp(user_status, "worker") == 0) {
-    save_woker_logins();
+    save_worker_logins(&worker_logins, FILE_PASS_WORKER);
   } else {
-    save_user_logins();
+      save_user_logins(&client_logins, FILE_PASS_CLIENT);
   }
 }
