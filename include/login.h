@@ -22,4 +22,8 @@ void load_user_logins(Credentials **head, const char *path);
 void save_worker_logins(Credentials **head, const char *path);
 void save_user_logins(Credentials **head, const char *path);
 
+
+// Login check: True only if both username and password are correct!
+
+
 #endif
