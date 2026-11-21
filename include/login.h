@@ -28,8 +28,7 @@ void save_user_logins(Credentials **head, const char *path);
 bool check_worker_login(const Credentials *creds);
 bool check_client_login(const Credentials *creds);
 
-/* Sign up: adds a new account to the list.
-   Returns false if the username is taken or a field is empty / contains ‘;’ */
+// Register will add a  new account to the list of logins
 bool register_worker(const Credentials *creds);
 bool register_client(const Credentials *creds);
 
