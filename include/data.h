@@ -11,8 +11,8 @@
 #define FILE_OLD_DEPARTURES     "files/info/old_departures.txt"
 #define FILE_RESERVATIONS       "files/info/reservation.txt"
 
-#define FILE_PASS_CLIENT        "files/login/passwclient.txt"
-#define FILE_PASS_WORKER        "files/login/passworker.txt"
+#define FILE_PASS_CLIENT        "files/login/client_login.txt"
+#define FILE_PASS_WORKER        "files/login/worker_login.txt"
 
 extern Departure *current_departure;
 extern Departure *past_departure;
