@@ -6,10 +6,17 @@
 #include "menu.h"
 #include "input.h"
 
-void menu_show(void)
+void menu_show1(void)
 {
     // TODO: print a title and the 10 numbered options.
+
 }
+void menu_show2(void)
+{
+    // TODO: print a title and the 10 numbered options.
+
+}
+
 
 int menu_get_choice(void)
 {
