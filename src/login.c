@@ -24,7 +24,7 @@ static void load_login_file(Credentials **head, const char *path)
         return;   // exit in case empty file
     }
 
-    /* Find the last node (in case the list is not empty) */
+    // Find the last node
     Credentials *tail = *head;
     while (tail != NULL && tail->next != NULL) {
         tail = tail->next;
@@ -35,7 +35,7 @@ static void load_login_file(Credentials **head, const char *path)
         char user[MAX_LOGIN_LEN];
         char pass[MAX_LOGIN_LEN];
 
-        /* Skip blank or broken lines. \r handles files saved on Windows. */
+        // Handels only line that folow the format "username;password"
         if (sscanf(line, “%63[^;\r\n];%63[^;\r\n]”, user, pass) != 2) {
             continue;
         }
@@ -50,9 +50,9 @@ static void load_login_file(Credentials **head, const char *path)
         node->next = NULL;
 
         if (tail == NULL) {
-            *head = node;          /* list was empty */
+            *head = node;          // list was empty
         } else {
-            tail->next = node;     /* attach at the end */
+            tail->next = node;
         }
         tail = node;
     }
@@ -60,8 +60,7 @@ static void load_login_file(Credentials **head, const char *path)
     fclose(file);
 }
 
-/* Writes every node as “username;password”, frees each node,
-   and sets the head to NULL. */
+// func writes every node as “username;password”, frees each node and sets the head to NULL
 static void save_login_file(Credentials **head, const char *path)
 {
     if (head == NULL || path == NULL) {
@@ -71,12 +70,12 @@ static void save_login_file(Credentials **head, const char *path)
     FILE *file = fopen(path, “w”);
     if (file == NULL) {
         perror(“Could not open login file for writing”);
-        /* still free the list below so we don’t leak memory */
+
     }
 
     Credentials *cur = *head;
     while (cur != NULL) {
-        Credentials *next = cur->next;   /* save it before free() */
+        Credentials *next = cur->next;
         if (file != NULL) {
             fprintf(file, “%s;%s\n”, cur->username, cur->password);
         }
@@ -91,7 +90,7 @@ static void save_login_file(Credentials **head, const char *path)
 }
 
 
-/* -——— Public functions -——— */
+// Calling the funcs
 
 void load_worker_logins(Credentials **head, const char *path)
 {
