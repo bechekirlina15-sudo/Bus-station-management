@@ -77,41 +77,4 @@ void op_display_statistics(Departure *head)
 //the search by ID should happen before calling reservation_reserve()
 
 /* Reserve a seat for a specific departure */
-void op_reserve_seat(Departure *head)
-{
-    int number;
-    Departure *departure;
-    ReservationResult result;
-
-    // Ask the user for the departure number
-    printf("Enter departure ID: ");
-    scanf("%d", &number);
-
-    // Search for the departure in the linked list
-    departure = list_find(head, number);
-
-    // Check if the departure exists
-    if (departure == NULL)
-    {
-        printf("Departure not found.\n");
-        return;
-    }
-
-    // Try to reserve a seat
-    result = reservation_reserve(departure);
-
-    if (result == RESERVATION_OK)
-    {
-        printf("Reservation successful!\n");
-        printf("Available seats: %d\n", departure->available_seats);
-    }
-    else if (result == RESERVATION_FAIL)
-    {
-        printf("No available seats for this departure.\n");
-    }
-    else
-    {
-        printf("Invalid departure.\n");
-    }
-}
 
