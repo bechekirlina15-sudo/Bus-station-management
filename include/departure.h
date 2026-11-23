@@ -8,6 +8,9 @@
 //time compare function
 
 typedef struct {
+    int year;
+    int month;
+    int day;
     int hours;
     int minutes;
 } Time;
@@ -15,6 +18,7 @@ typedef struct {
 typedef struct {
     char bus_id[20];
     int bus_capacity;
+    int bus_availability;
 } Bus;
 
 // Departure node struct for the linked list
@@ -67,6 +71,7 @@ int time_compare(Time a,Time b);
 
 /* In departure.h */
 void Load_departures(const char *path, Departure **head);
+
 void save_departures(const char *path, Departure *head);
 
 #endif
