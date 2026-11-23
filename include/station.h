@@ -14,9 +14,9 @@ typedef struct {
 } DestinationStat;
 
 //declaration of the functions
-void op_modify_time(Departure **head);
-void op_search_departure(Departure **head);
-void op_display_statistics(Departure **head);
+void modify_time(Departure **head);
+void search_departure(Departure **head);
+void display_statistics(Departure **head);
 
 
 #endif
