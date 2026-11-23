@@ -6,9 +6,31 @@
 #include "login.h"
 #include "list.h"
 #include "station.h"
+#include "helper.h"
 
-char worker_menu[256] = "0-quit\n...";
-char client_menu[256] = "0-quit\n...";
+char worker_menu[256] =
+    "0  - Quit\n"
+    "1  - Add departure\n"
+    "2  - Delete departure\n"
+    "3  - Modify time\n"
+    "4  - Search destination\n"
+    "5  - Display all\n"
+    "6  - Display by time\n"
+    "7  - Display statistics\n"
+    "8  - Add bus\n"
+    "9  - Add destination\n"
+    "10 - Search bus\n";
+
+char client_menu[256] =
+    "0 - Quit\n"
+    "1 - Reserve seat\n"
+    "2 - Search departure\n"
+    "3 - Cancel reservation\n"
+    "4 - Display all\n"
+    "5 - Display by time\n"
+    "6 - Add feedback\n";
+
+char project_info[256] = "";
 
 void show_project_info(void) {}
 
@@ -60,7 +82,6 @@ bool login(void) {
     }
 }
 
-
 bool signup(void) {
     Credentials creds;
 
@@ -87,7 +108,6 @@ bool signup(void) {
     }
 }
 
-
 bool authentication(void) {
     int choice = 0;
 
@@ -111,71 +131,77 @@ bool authentication(void) {
     }
 }
 
-
-void show_menu(const char *user_status) {
-  if (strcmp(user_status, "worker") == 0) {
-    printf("%s", worker_menu);
-  } else {
-    printf("%s", client_menu);
-  }
+void time_update(void) {    //not done yet
+    update_bus_availability();
+    update_departure();
 }
 
-int take_user_choice(const char *user_status) {
-  // show menu for each client or worker
-  int choice = 0;
-
-  if (strcmp(user_status, "worker") == 0) {
-    switch (choice) {
-      case 0: save_and_quit(); break;
-      case 1: add_departure(&current_departure, 0, "", (Time){0, 0}, (Bus){"", 0}, 0); break;
-      case 2: delete_departure(&current_departure, 0); break;
-      case 3: modify_time(current_departure); break;
-      case 4: search_destination(current_departure); break; // add the func add bus, add destination
-      case 5: display_all(current_departure); break;
-      case 6: display_by_time(&current_departure); break;
-      case 7: display_statistics(current_departure); break;
-      case 8: break;
+void show_menu(void) {
+    if (strcmp(user_status, "worker") == 0) {
+        printf("%s", worker_menu);
+    } else {
+        printf("%s", client_menu);
     }
-  } else {
-    switch (choice) {
-      case 0: save_and_quit(); break;
-      case 1: reserve_seat(current_departure); break;
-      case 2: search_departure(current_departure); break;
-      case 3: cancel_reservation(current_departure); break; // real money
-      case 4: display_all(current_departure); break;
-      case 5: display_by_time(&current_departure); break;
-      case 6: add_feed_back(); break;
-    }
-  }
+}
 
-  return choice;
+int take_user_choice(void) {
+    // show menu for each client or worker
+    int choice = 0;
+
+    if (strcmp(user_status, "worker") == 0) {
+        switch (choice) {
+            case 0:  save_and_quit();      break;
+            case 1:  add_departure();      break;
+            case 2:  delete_departure();   break;
+            case 3:  modify_time();        break;
+            case 4:  search_destination(); break;
+            case 5:  display_all();        break;
+            case 6:  display_by_time();    break;
+            case 7:  display_statistics(); break;
+            case 8:  add_bus();            break;
+            case 9:  add_destination();    break;
+            case 10: search_bus();         break;
+        }
+    } else {
+        switch (choice) {
+            case 0:  save_and_quit();      break;
+            case 1:  reserve_seat();       break;
+            case 2:  search_departure();   break;
+            case 3:  cancel_reservation(); break; 
+            case 4:  display_all();        break;
+            case 5:  display_by_time();    break;
+            case 6:  add_feed_back();      break;
+        }
+    }
+
+    return choice;
 }
 
 // ALL FILES
-void load_files(const char *user_status) {
-  Load_departures(FILE_CURRENT_DEPARTURES, &current_departure);
-  Load_departures(FILE_OLD_DEPARTURES, &past_departure);
-  load_buses();
-  load_destination();
+void load_files(void) {
+    Load_departures(FILE_CURRENT_DEPARTURES, &current_departure);
+    Load_departures(FILE_OLD_DEPARTURES, &past_departure);
+    load_buses();
+    load_destination();
 
-  if (strcmp(user_status, "worker") == 0) {
-    load_worker_logins(&worker_logins, FILE_PASS_WORKER);
-  } else {
-    load_reservation();
-    load_user_logins(&client_logins, FILE_PASS_CLIENT);
-  }
+    if (strcmp(user_status, "worker") == 0) {
+        load_worker_logins(&worker_logins, FILE_PASS_WORKER);
+    } else {
+        load_reservation();
+        load_user_logins(&client_logins, FILE_PASS_CLIENT);
+    }
 }
 
 void save_and_quit(void) {
-  save_departures(FILE_CURRENT_DEPARTURES, current_departure);
-  save_departures(FILE_OLD_DEPARTURES, past_departure);
-  save_buses();
-  save_destination();
-  save_reservation();
+    save_departures(FILE_CURRENT_DEPARTURES, current_departure);
+    save_departures(FILE_OLD_DEPARTURES, past_departure);
+    save_buses();
+    save_destination();
+    save_reservation();
 
-  if (strcmp(user_status, "worker") == 0) {
-    save_worker_logins(&worker_logins, FILE_PASS_WORKER);
-  } else {
-      save_user_logins(&client_logins, FILE_PASS_CLIENT);
-  }
+    if (strcmp(user_status, "worker") == 0) {
+        save_worker_logins(&worker_logins, FILE_PASS_WORKER);
+    } else {
+        save_user_logins(&client_logins, FILE_PASS_CLIENT);
+    }
 }
