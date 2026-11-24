@@ -30,6 +30,7 @@ typedef struct Departure {
 Departure *departure_create(void);
 void add_departure(void);
 void delete_departure(Departure **head, int departure_number);
+void delete_departure_menu(void);
 int time_compare(Time a, Time b);
 bool departure_is_full(Departure *departure);
 void departure_print_header(void);
@@ -39,4 +40,9 @@ void print_ordered_departure_list(Departure **head);
 void Load_departures(const char *path, Departure **head);
 void save_departures(const char *path, Departure *head);
 
+
+
+void display_all(void);
+void display_by_time(void);
+void update_departure(void);
 #endif

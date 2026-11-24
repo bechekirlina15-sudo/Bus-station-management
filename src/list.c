@@ -1,8 +1,9 @@
-/*
- * list.c — Linked list operations. No user input/output in this file.
- */
+
 #include <stdlib.h>
 
+#include "data.h"          // current_departure, past_departure, buses, destinations, reservations
+#include "login.h"         // worker_logins, client_logins
+#include "reservation.h"   // Reservation type
 #include "list.h"
 
 // A function that will look fo a number in a list, if number was found func will return the address of that node
@@ -10,9 +11,9 @@
 // so make sure you are storing the return value of the func in a ptr to a node
 Departure *list_find(Departure *head, int number)
 {
-    for (departure *ptr = head; ptr != NULL; ptr = ptr->next)
+    for (Departure *ptr = head; ptr != NULL; ptr = ptr->next)
     {
-        if (ptr->number == number)
+        if (ptr->departure_number == number)
         {
             return ptr;
         }
@@ -34,7 +35,7 @@ bool list_insert(Departure **head, Departure *node)
     }
 
     // Departure id must be unique
-    if (list_find(*head, node->number) != NULL)
+    if (list_find(*head, node->departure_number) != NULL)
     {
         return false;
     }
@@ -61,7 +62,7 @@ bool list_insert(Departure **head, Departure *node)
         temp = temp->next;
     }
     // Attatch node
-    cur->next = node;
+    temp->next = node;
     return true;
 }
 
@@ -75,13 +76,13 @@ bool list_delete(Departure **head, int number)
     Departure *cur = *head;
 
     // Keep traversing till we finde the number we want or we reached the end of the list
-    while (cur != NULL && cur->number != number)
+    while (cur != NULL && cur->departure_number != number)
     {
         prev = cur;
         cur = cur->next;
     }
 
-    if (cur = NULL)
+    if (cur == NULL)
     {
         return false;
     }
@@ -90,6 +91,10 @@ bool list_delete(Departure **head, int number)
     {
         *head = cur->next;
 
+    }
+    else
+    {
+        prev->next = cur->next;
     }
 
     free(cur);
@@ -111,7 +116,7 @@ void list_sort_by_time(Departure **head)
     {
         Departure *next = cur->next;
 
-        if (sorted == NULL || time_compare(cur->time, sorted->time) < 0)
+        if (sorted == NULL || time_compare(cur->departure_time, sorted->time) < 0)
         {
             cur->next = sorted;
             sorted = cur;
@@ -119,7 +124,7 @@ void list_sort_by_time(Departure **head)
         else
         {
             Departure *pos = sorted;
-            while (pos->next != NULL && time_compare(pos->next->time, cur->time) <= 0)
+            while (pos->next != NULL && time_compare(pos->next->departure_time, cur->time) <= 0)
             {
                 pos = pos->next;
 
@@ -137,7 +142,7 @@ void list_sort_by_time(Departure **head)
 // counts nodes after 1 traversal
 int list_length(Departure *head)
 {
-    int c = 0;
+    int count = 0;
     for (Departure *cur = head; cur != NULL; cur = cur->next)
     {
         count++;
@@ -156,4 +161,51 @@ void list_free(Departure **head)
     }
 
     *head = NULL;
+}
+
+
+
+
+
+
+
+
+void free_all_lists(void)
+{
+    /* Departures: reuse list_free() from this file */
+    list_free(&current_departure);
+    list_free(&past_departure);
+
+    /* Buses */
+    while (buses != NULL) {
+        Bus *next = buses->next;
+        free(buses);
+        buses = next;
+    }
+
+    /* Destinations */
+    while (destinations != NULL) {
+        Destination *next = destinations->next;
+        free(destinations);
+        destinations = next;
+    }
+
+    /* Reservations */
+    while (reservations != NULL) {
+        Reservation *next = reservations->next;
+        free(reservations);
+        reservations = next;
+    }
+
+    /* Logins (already NULL if save_and_quit() saved them, so these do nothing then) */
+    while (worker_logins != NULL) {
+        Credentials *next = worker_logins->next;
+        free(worker_logins);
+        worker_logins = next;
+    }
+    while (client_logins != NULL) {
+        Credentials *next = client_logins->next;
+        free(client_logins);
+        client_logins = next;
+    }
 }

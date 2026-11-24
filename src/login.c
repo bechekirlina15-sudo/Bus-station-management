@@ -36,13 +36,13 @@ static void load_login_file(Credentials **head, const char *path)
         char pass[MAX_LOGIN_LEN];
 
         // Handels only line that folow the format "username;password"
-        if (sscanf(line, “%63[^;\r\n];%63[^;\r\n]”, user, pass) != 2) {
+        if (scanf(line, "%63[^;\r\n];%63[^;\r\n]", user, pass) != 2) {
             continue;
         }
 
         Credentials *node = malloc(sizeof(Credentials));
         if (node == NULL) {
-            perror(“Failed to allocate login node”);
+            perror("Failed to allocate login node");
             break;
         }
         strcpy(node->username, user);

@@ -1,3 +1,1 @@
-101;Oran;08;30;BUS-01
-102;Constantine;10;15;BUS-02
-103;Tizi Ouzou;14;00;BUS-01
+101;Oran;2026;12;01;08;30;BUS-01;45
