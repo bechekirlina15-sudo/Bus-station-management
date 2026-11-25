@@ -308,7 +308,7 @@ void display_by_time(void) {
 
 
 // Departure load
-void Load_departures(const char *path, Departure **head) {
+void load_departures(const char *path, Departure **head) {
     if (path == NULL || head == NULL) {
         return;
     }

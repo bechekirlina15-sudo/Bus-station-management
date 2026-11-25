@@ -94,65 +94,8 @@ bool login(void) {
     return false;
 }
 
-// Old login infinit attempts,
-/*
-bool login(void) {
-    Credentials creds;
 
-    while (true) {
-        printf("Username: ");
-        scanf("%63s", creds.username);
-
-        printf("Password: ");
-        scanf("%63s", creds.password);
-
-        bool authenticated = false;
-        if (strcmp(user_status, "worker") == 0) {
-            authenticated = check_worker_login(&creds);
-        } else {
-            authenticated = check_client_login(&creds);
-        }
-
-        if (authenticated) {
-            strcpy(current_username, creds.username);
-            return true;
-        }
-
-        printf("Invalid username or password. Try again.\n");
-    }
-}
-*/
-
-
-// Function loops for ever!!
-bool signup(void) {
-    Credentials creds;
-
-    while (true) {
-        printf("Choose a username: ");
-        scanf("%63s", creds.username);
-
-        printf("Choose a password: ");
-        scanf("%63s", creds.password);
-
-        bool registered = false;
-        if (strcmp(user_status, "worker") == 0) {
-            registered = register_worker(&creds);   //use user status in your funtion, its a global var
-        } else {
-            registered = register_client(&creds);
-        }
-
-        if (registered) {
-            strcpy(current_username, creds.username);
-            return true;
-        }
-
-        printf("Could not create account. Try another username.\n");
-    }
-}
-
-/*
-this func tries 3 times
+//this func tries 3 times
 
 
 bool signup(void) {
@@ -185,7 +128,6 @@ bool signup(void) {
     return false;
 }
 
-*/
 
 bool authentication(void) {
     int choice = 0;
@@ -193,7 +135,6 @@ bool authentication(void) {
     while (true) {
         printf("1. Log in\n");
         printf("2. Sign up\n");
-        printf("Enter your choice: ");
 
         choice = read_int_range("Enter your choice: ", 1, 2);
 
@@ -205,9 +146,6 @@ bool authentication(void) {
             if (signup()) {
                 return true;
             }
-        } else {
-            printf("Invalid choice. Please enter 1 or 2.\n");
-        }
     }
 }
 
@@ -271,8 +209,8 @@ void do_the_task(int choice) {
 void load_files(void) {
     load_buses();
     load_destination();
-    Load_departures(FILE_CURRENT_DEPARTURES, &current_departure);
-    Load_departures(FILE_OLD_DEPARTURES, &past_departure);
+    load_departures(FILE_CURRENT_DEPARTURES, &current_departure);
+    load_departures(FILE_OLD_DEPARTURES, &past_departure);
     load_reservation();                       // for everyone now
 
     if (strcmp(user_status, "worker") == 0) {

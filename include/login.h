@@ -1,6 +1,9 @@
-#include <stdbool.h>
 #ifndef LOGIN_H
 #define LOGIN_H
+
+
+#include <stdbool.h>
+
 
 #define MAX_LOGIN_LEN 64
 
