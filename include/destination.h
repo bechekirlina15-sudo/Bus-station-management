@@ -1,3 +1,4 @@
+#ifndef DESTINATION_H
 #define DESTINATION_H
 
 #include <stdbool.h>
@@ -25,6 +26,9 @@ void save_destination(void);
 // True if a destination with this name exists.
 // The compare ignores upper/lower case, so "oran" matches "Oran".
 bool is_valid_destination(const char *name);
+
+// makes sure dest name is put togethor hhhhh uppercase and all
+const char *get_destination_name(const char *name);
 
 // Worker option 9: ask for a name and a distance, reject a duplicate name
 void add_destination(void);

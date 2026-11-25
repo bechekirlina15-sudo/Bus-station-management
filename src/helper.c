@@ -1,6 +1,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>
+
+
+
 #include "data.h"
 #include "departure.h"
 #include "login.h"
@@ -8,16 +11,13 @@
 #include "station.h"
 #include "helper.h"
 #include "input.h"
-
-// For later when i write them
-/*
 #include "bus.h"
 #include "destination.h"
 #include "reservation.h"
 #include "feedback.h"
-*/
 
-char worker_menu[256] =
+
+char worker_menu[] =
     "0  - Quit\n"
     "1  - Add departure\n"
     "2  - Delete departure\n"
@@ -28,16 +28,22 @@ char worker_menu[256] =
     "7  - Display statistics\n"
     "8  - Add bus\n"
     "9  - Add destination\n"
-    "10 - Search bus\n";
+    "10 - Search bus\n"
+    "11 - Show all reservations\n"
+    "12 - Show feedback\n";
 
-char client_menu[256] =
+
+char client_menu[] =
     "0 - Quit\n"
     "1 - Reserve seat\n"
     "2 - Search departure\n"
     "3 - Cancel reservation\n"
     "4 - Display all\n"
     "5 - Display by time\n"
-    "6 - Add feedback\n";
+    "6 - Add feedback\n"
+    "7 - My reservations\n";
+
+
 
 char project_info[256] = "";
 
@@ -49,12 +55,11 @@ const char *determine_user(void) {
     while (true) {
         printf("1. client\n");
         printf("2. Worker\n");
-        printf("Enter your choice: ");
 
         choice = read_int_range("Enter your choice: ", 1, 2);
 
         if (choice == 1) {
-            printf("You selected Customer.\n");
+            printf("You selected Client.\n");
             return "client";
         }
         if (choice == 2) {
@@ -72,10 +77,10 @@ bool login(void) {
     Credentials creds;
 
     for (int tries = 0; tries < 3; tries++) {
-        printf("Username: ");
-        scanf("%63s", creds.username);
-        printf("Password: ");
-        scanf("%63s", creds.password);
+        read_string("Username: ", creds.username, sizeof creds.username);
+        read_string("Password: ", creds.password, sizeof creds.password);
+
+
 
         bool ok;
         if (strcmp(user_status, "worker") == 0) {
@@ -102,11 +107,8 @@ bool signup(void) {
     Credentials creds;
 
     for (int tries = 0; tries < 3; tries++) {
-        printf("Choose a username: ");
-        scanf("%63s", creds.username);
-
-        printf("Choose a password: ");
-        scanf("%63s", creds.password);
+        read_string("Choose a username: ", creds.username, sizeof creds.username);
+        read_string("Choose a password: ", creds.password, sizeof creds.password);
 
         bool registered;
         if (strcmp(user_status, "worker") == 0) {
@@ -146,8 +148,10 @@ bool authentication(void) {
             if (signup()) {
                 return true;
             }
+        }
     }
 }
+
 
 void time_update(void) {    //not done yet
     update_bus_availability();
@@ -165,9 +169,9 @@ void show_menu(void) {
 
 int take_user_choice(void) {
     if (strcmp(user_status, "worker") == 0) {
-        return read_int_range("Your choice: ", 0, 10);
+        return read_int_range("Your choice: ", 0, 12);
     }
-    return read_int_range("Your choice: ", 0, 6);
+    return read_int_range("Your choice: ", 0, 7);
 }
 
 void do_the_task(int choice) {
@@ -188,18 +192,21 @@ void do_the_task(int choice) {
             case 8:  add_bus();                               break;
             case 9:  add_destination();                       break;
             case 10: search_bus();                            break;
+            case 11: show_all_reservations();                 break;
+            case 12: show_feedback();                         break;
         }
     } else {
         switch (choice) {
             case 0:  save_and_quit();      break;
-            case 1:  reserve_seat();       break;
+            case 1:  reserve_seat(current_departure);       break;
 
             // we are limiting the user to the destination filter only
             case 2:  search_departure(current_departure, 2);   break;
-            case 3:  cancel_reservation(); break;
+            case 3:  cancel_reservation(current_departure); break;
             case 4:  display_all();        break;
             case 5:  display_by_time();    break;
             case 6:  add_feed_back();      break;
+            case 7:  show_my_reservations(current_departure); break;
         }
     }
 
@@ -211,7 +218,7 @@ void load_files(void) {
     load_destination();
     load_departures(FILE_CURRENT_DEPARTURES, &current_departure);
     load_departures(FILE_OLD_DEPARTURES, &past_departure);
-    load_reservation();                       // for everyone now
+    load_reservation(FILE_RESERVATIONS);                       // for everyone now
 
     if (strcmp(user_status, "worker") == 0) {
         load_worker_logins(&worker_logins, FILE_PASS_WORKER);
@@ -225,7 +232,7 @@ void save_and_quit(void) {
     save_departures(FILE_OLD_DEPARTURES, past_departure);
     save_buses();
     save_destination();
-    save_reservation();
+    save_reservation(FILE_RESERVATIONS);
 
     if (strcmp(user_status, "worker") == 0) {
         save_worker_logins(&worker_logins, FILE_PASS_WORKER);

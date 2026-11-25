@@ -13,22 +13,21 @@ Departure *list_find(Departure *head, int number);
 bool list_insert(Departure **head, Departure *node);
 
 // Remove and free the node with this number.
-   Returns false if no such departure exists. */
+//   Returns false if no such departure exists
 bool list_delete(Departure **head, int number);
 
 // Reorder the nodes in chronological order of departure time.
-   (Bubble sort or insertion sort on the list.) */
 void list_sort_by_time(Departure **head);
 
-// Number of nodes in the list. */
+// Number of nodes in the list
 int list_length(Departure *head);
 
-// Free every node and set *head to NULL. */
+// Free every node and set *head to NULL
 void list_free(Departure **head);
 
-// Free every linked list of the program (departures, buses, destinations,
- //  reservations, logins) and set every head to NULL.
- //  Call it only AFTER save_and_quit().
+// Free every linked list of the program departures, buses, destinations,
+ //  reservations, logins and set every head to NULL.
+ //  Call it only AFTER save_and_quit
 void free_all_lists(void);
 
 #endif

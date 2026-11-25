@@ -116,7 +116,7 @@ void list_sort_by_time(Departure **head)
     {
         Departure *next = cur->next;
 
-        if (sorted == NULL || time_compare(cur->departure_time, sorted->time) < 0)
+        if (sorted == NULL || time_compare(cur->departure_time, sorted->departure_time) < 0)
         {
             cur->next = sorted;
             sorted = cur;
@@ -124,7 +124,7 @@ void list_sort_by_time(Departure **head)
         else
         {
             Departure *pos = sorted;
-            while (pos->next != NULL && time_compare(pos->next->departure_time, cur->time) <= 0)
+            while (pos->next != NULL && time_compare(pos->next->departure_time, cur->departure_time) <= 0)
             {
                 pos = pos->next;
 
@@ -176,26 +176,9 @@ void free_all_lists(void)
     list_free(&current_departure);
     list_free(&past_departure);
 
-    /* Buses */
-    while (buses != NULL) {
-        Bus *next = buses->next;
-        free(buses);
-        buses = next;
-    }
-
-    /* Destinations */
-    while (destinations != NULL) {
-        Destination *next = destinations->next;
-        free(destinations);
-        destinations = next;
-    }
-
-    /* Reservations */
-    while (reservations != NULL) {
-        Reservation *next = reservations->next;
-        free(reservations);
-        reservations = next;
-    }
+    free_buses();
+    free_destinations();
+    free_reservations();
 
     /* Logins (already NULL if save_and_quit() saved them, so these do nothing then) */
     while (worker_logins != NULL) {

@@ -6,6 +6,8 @@
 #include "station.h"
 #include "bus.h"
 #include "destination.h"
+#include "login.h"
+#include "reservation.h"
 
 
 #define FILE_BUSES              "files/info/buses.txt"
@@ -22,7 +24,7 @@ extern Departure *current_departure;
 extern Departure *past_departure;
 extern Bus *buses;
 extern Destination *destinations;
-extern reservation *reservation;
+extern Reservation *reservations;
 
 extern char current_username[MAX_LOGIN_LEN];
 extern char user_status[20];

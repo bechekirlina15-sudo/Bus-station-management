@@ -4,9 +4,9 @@
 
 Departure *current_departure = NULL;
 Departure *past_departure = NULL;
-Bus *buses = NULL;[cite: 2]
+Bus *buses = NULL;
 Destination *destinations = NULL;
 Reservation *reservations = NULL;
 
-char current_username[64] = "";
+char current_username[MAX_LOGIN_LEN] = "";
 char user_status[20] = "";

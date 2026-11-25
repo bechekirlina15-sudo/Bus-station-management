@@ -142,6 +142,11 @@ bool is_valid_destination(const char *name)
     return find_destination_node(name) != NULL;
 }
 
+const char *get_destination_name(const char *name)
+{
+    Destination *node = find_destination_node(name);
+    return (node != NULL) ? node->name : NULL;
+}
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////
 ///  Menu option (worker)

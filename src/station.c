@@ -62,6 +62,12 @@ static bool time_is_past(Time t)
 {
     time_t now = time(NULL);
     struct tm *n = localtime(&now);
+
+    if (n == NULL)
+    {
+        return false;
+    }
+
     int ny = n->tm_year + 1900, nm = n->tm_mon + 1;
 
     if (t.year    != ny)          return t.year    < ny;
@@ -106,6 +112,13 @@ void modify_time(Departure *head)
         if (!time_is_past(new_time))
             break;
         printf("That time is invalid, it is in the past. Try again.\n");
+
+
+        if (bus_busy_at(d->assigned_bus.bus_id, new_time, d->departure_number)) {
+            printf("Bus %s already has a departure at that time. Try again.\n", d->assigned_bus.bus_id);
+            continue;
+        }
+        break;
     }
     d->departure_time = new_time;
 

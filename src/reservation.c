@@ -5,14 +5,8 @@
 #include "reservation.h"
 #include "list.h"
 #include "input.h"
+#include "data.h"
 
-// the user who is logged in, it's filled by login() / signup() in helper.c
-// [] without a size so it matches however it's declared there
-extern char current_username[];
-
-// empty list at the start, it holds the reservations of ALL users
-// static = only reservation.c can touch it, other files go through the funcs below
-static Reservation *reservations = NULL;
 
 
 
@@ -354,4 +348,3 @@ void free_reservations(void)
     }
     reservations = NULL;
 }
- 

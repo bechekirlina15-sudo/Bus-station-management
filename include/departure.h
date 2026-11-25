@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "bus.h"
+#include "destination.h"
 
 typedef struct {
     int year;
@@ -27,7 +28,7 @@ typedef struct Departure {
 
 Departure *departure_create(void);
 void add_departure(void);
-void delete_departure(Departure **head, int departure_number);
+bool delete_departure(Departure **head, int departure_number);
 void delete_departure_menu(void);
 int time_compare(Time a, Time b);
 bool departure_is_full(Departure *departure);
@@ -37,6 +38,7 @@ void print_departure_list(Departure *head);
 void print_ordered_departure_list(Departure **head);
 void load_departures(const char *path, Departure **head);
 void save_departures(const char *path, Departure *head);
+bool bus_busy_at(const char *bus_id, Time when, int ignore_number); 
 
 
 

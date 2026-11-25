@@ -1,5 +1,6 @@
 #include "input.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 
@@ -46,15 +47,24 @@ void clear_input_buffer(void) { // removes leftover characters and '\n'
 int read_int(const char *prompt) {
     int value = 0;
 
-    while (1) {
+
+        while (1) {
         printf("%s", prompt);
-        if (scanf("%d", &value) == 1) { // means the value is valid
+        int result = scanf("%d", &value);
+        if (result == EOF) {
+            printf("\nInput closed.\n");
+            exit(1);
+        }
+        if (result == 1) {
             clear_input_buffer();
             return value;
         }
         printf("Please enter a valid number.\n");
         clear_input_buffer();
     }
+
+
+
 }
 
 int read_int_range(const char *prompt, int min, int max) {
@@ -78,7 +88,12 @@ void read_string(const char *prompt, char *buffer, int size) {
 
     while (1) {
         printf("%s", prompt);
-        if (scanf(" %199[^\n]", temp) == 1) { // means successful
+        int result = scanf(" %199[^\n]", temp);
+        if (result == EOF) {   
+            printf("\nInput closed.\n");
+            exit(1);
+        }
+        if (result == 1) {
             clear_input_buffer();
             strncpy(buffer, temp, size - 1);
             buffer[size - 1] = '\0';
