@@ -10,10 +10,10 @@
 
 // One destination = one node of the destinations linked list
 // File format, one destination per line:  Oran;270
-//                                         name;distance (km)
+//                                         name;duration (min)
 typedef struct Destination {
     char name[DEST_NAME_MAX];
-    int distance;
+    int duration;
     struct Destination *next;
 } Destination;
 
@@ -30,10 +30,14 @@ bool is_valid_destination(const char *name);
 // makes sure dest name is put togethor hhhhh uppercase and all
 const char *get_destination_name(const char *name);
 
+int get_destination_duration(const char *dest_name);
+
 // Worker option 9: ask for a name and a distance, reject a duplicate name
 void add_destination(void);
 
 // Free every node of `destinations` and set it to NULL
 void free_destinations(void);
+
+void delete_destination(void); 
 
 #endif

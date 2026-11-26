@@ -4,7 +4,7 @@
 #include <ctype.h>   // tolower
 #include <time.h>
 
-
+#include "departure.h"
 #include "station.h"
 #include "list.h"
 #include "input.h"
@@ -114,7 +114,7 @@ void modify_time(Departure *head)
         printf("That time is invalid, it is in the past. Try again.\n");
 
 
-        if (bus_busy_at(d->assigned_bus.bus_id, new_time, d->departure_number)) {
+        if (!bus_is_available_for_slot(d->assigned_bus.bus_id, new_time, get_destination_duration(d->destination), d->departure_number)) {
             printf("Bus %s already has a departure at that time. Try again.\n", d->assigned_bus.bus_id);
             continue;
         }

@@ -8,7 +8,7 @@
 #define MAX_LOGIN_LEN 64
 
 // One login account = one node of the linked list
-typedef struct Credentials {
+typedef struct Credentials{
     char username[MAX_LOGIN_LEN];
     char password[MAX_LOGIN_LEN];
     struct Credentials *next;

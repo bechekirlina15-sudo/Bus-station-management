@@ -16,6 +16,8 @@ typedef struct Bus {
     struct Bus *next;
 } Bus;
 
+typedef struct Time Time;
+
 // Read every "id;capacity;availability" line of FILE_BUSES into the global list `buses`
 void load_buses(void);
 
@@ -34,11 +36,16 @@ void add_bus(void);
 // Worker option 10: ask for an ID, print the bus and every current departure using it
 void search_bus(void);
 
-// Used by time_update(): copies the latest capacity / availability of every bus
-// into the departures that use it (each departure keeps its own copy of the bus)
+bool bus_is_available_for_slot(const char *bus_id, Time start_time,
+                               int duration_minutes, int skip_departure_num);
+
+// Updates bus availability across past and current departures and syncs
+// each current departure's local copy of its assigned bus.
 void update_bus_availability(void);
 
 // Free every node of `buses` and set it to NULL
 void free_buses(void);
+
+void delete_bus(void);
 
 #endif

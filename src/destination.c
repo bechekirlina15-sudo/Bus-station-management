@@ -80,17 +80,17 @@ void load_destination(void)
         }
 
         char name[DEST_NAME_MAX];
-        int distance = 0;
+        int duration = 0;
 
         // Handles only lines that follow the format "Oran;270"
         // (%63[^;] keeps spaces, so "Tizi Ouzou" works)
-        if (sscanf(line, "%63[^;];%d", name, &distance) != 2) {
+        if (sscanf(line, "%63[^;];%d", name, &duration) != 2) {
             fprintf(stderr, "%s line %d: expected 2 fields, line skipped\n",
                     FILE_DESTINATIONS, line_no);
             continue;
         }
 
-        if (distance < 1) {
+        if (duration < 1) {
             fprintf(stderr, "%s line %d: invalid distance, line skipped\n",
                     FILE_DESTINATIONS, line_no);
             continue;
@@ -110,7 +110,7 @@ void load_destination(void)
         memset(node, 0, sizeof(*node));
 
         strcpy(node->name, name);
-        node->distance = distance;
+        node->duration = duration;
         append_destination(node);
     }
 
@@ -126,7 +126,7 @@ void save_destination(void)
     }
 
     for (Destination *cur = destinations; cur != NULL; cur = cur->next) {
-        fprintf(file, "%s;%d\n", cur->name, cur->distance);
+        fprintf(file, "%s;%d\n", cur->name, cur->duration);
     }
 
     fclose(file);
@@ -176,10 +176,27 @@ void add_destination(void)
     memset(node, 0, sizeof(*node));
 
     strcpy(node->name, name);
-    node->distance = read_int_range("Distance (km, 1-5000): ", 1, 5000);
+    node->duration = read_int_range("Duration (minutes, 1-10000): ", 1, 10000);
     append_destination(node);
 
     printf("Destination %s added.\n", node->name);
+}
+
+
+/* Returns destination duration/distance value for a destination name, or 0 if not found */
+int get_destination_duration(const char *dest_name)
+{
+    if (dest_name == NULL) {
+        return 0;
+    }
+
+    for (Destination *d = destinations; d != NULL; d = d->next) {
+        if (strcmp(d->name, dest_name) == 0) {
+            return d->duration;
+        }
+    }
+
+    return 0;
 }
 
 
@@ -197,3 +214,7 @@ void free_destinations(void)
     }
     destinations = NULL;
 }
+
+void delete_destination(){
+    printf("done");
+}; 

@@ -4,16 +4,19 @@
 #include <stdbool.h>
 #include <stdio.h>
 
-#include "bus.h"
-#include "destination.h"
 
-typedef struct {
+
+
+typedef struct Time{
     int year;
     int month;
     int day;
     int hours;
     int minutes;
 } Time;
+
+#include "bus.h"
+#include "destination.h"
 
 
 
@@ -38,7 +41,6 @@ void print_departure_list(Departure *head);
 void print_ordered_departure_list(Departure **head);
 void load_departures(const char *path, Departure **head);
 void save_departures(const char *path, Departure *head);
-bool bus_busy_at(const char *bus_id, Time when, int ignore_number); 
 
 
 

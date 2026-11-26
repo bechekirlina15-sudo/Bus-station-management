@@ -15,27 +15,6 @@
 #include "reservation.h"
 
 
-/////////////////////////////////////////////////////////////////////////////////////////////////////
-///  Helper functions for departure only!
-///////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
-// true if another departure in the list already uses this bus at this exact time
-bool bus_busy_at(const char *bus_id, Time when, int ignore_number) {
-    Departure *curr = current_departure;
-    while (curr != NULL) {
-        if (curr->departure_number != ignore_number &&
-            strcmp(curr->assigned_bus.bus_id, bus_id) == 0 &&
-            time_compare(curr->departure_time, when) == 0) {
-            return true;
-        }
-        curr = curr->next;
-    }
-    return false;
-}
-
-
-
 
 
 
@@ -96,15 +75,11 @@ Departure *departure_create(void) {
             printf("Bus not found. Enter a valid Bus ID.\n");
             continue;
         }
-        if (node->assigned_bus.bus_availability == 0) {
+        if (!bus_is_available_for_slot(chosen_id, node->departure_time, get_destination_duration(node->destination), 0)){
             printf("Bus %s is not available. Choose another bus.\n", chosen_id);
             continue;
         }
-        if (bus_busy_at(chosen_id, node->departure_time, 0)) {
-            printf("Bus %s already has a departure at that time. Choose another bus.\n",
-                   chosen_id);
-            continue;
-        }
+
         break;
     }
 

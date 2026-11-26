@@ -3,11 +3,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
+#include "departure.h"
 #include "bus.h"
 #include "data.h"
-#include "departure.h"  
 #include "input.h"
+
 
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -230,19 +232,129 @@ void search_bus(void)
 ///  Update / Free
 /////////////////////////////////////////////////////////////////////////////////////////////////////
 
-// Each departure has its own COPY of the bus (Departure.assigned_bus),
-// so when a bus changes in the buses list we refresh those copies here.
+
+
+/* Converts a Time struct into a timestamp in seconds, or (time_t)-1 on failure */
+static time_t make_timestamp(Time t)
+{
+    struct tm tm_info = {0};
+    tm_info.tm_year  = t.year - 1900;
+    tm_info.tm_mon   = t.month - 1;
+    tm_info.tm_mday  = t.day;
+    tm_info.tm_hour  = t.hours;
+    tm_info.tm_min   = t.minutes;
+    tm_info.tm_sec   = 0;
+    tm_info.tm_isdst = -1;
+    return mktime(&tm_info);
+}
+
+
+
+/* Returns true if current real time is inside [start, start + duration_minutes) */
+static bool is_bus_currently_on_trip(Time start, int duration_minutes)
+{
+    time_t now = time(NULL);
+    if (now == (time_t)-1) {
+        return false;
+    }
+
+    time_t trip_start = make_timestamp(start);
+    if (trip_start == (time_t)-1) {
+        return false;
+    }
+
+    time_t trip_end = trip_start + (time_t)duration_minutes * 60;
+    return (now >= trip_start && now < trip_end);
+}
+
+/* Returns true if bus_id has no overlapping departure in [start_time, start_time + duration_minutes).
+   Pass skip_departure_num = 0 when creating a new departure, or the departure's own number when editing. */
+bool bus_is_available_for_slot(const char *bus_id, Time start_time,
+                               int duration_minutes, int skip_departure_num)
+{
+    if (bus_id == NULL || bus_id[0] == '\0') {
+        return false;
+    }
+
+    time_t check_start = make_timestamp(start_time);
+    if (check_start == (time_t)-1) {
+        return false;
+    }
+    time_t check_end = check_start + (time_t)duration_minutes * 60;
+
+    for (Departure *d = current_departure; d != NULL; d = d->next) {
+        if (d->departure_number == skip_departure_num) {
+            continue;
+        }
+        if (strcmp(d->assigned_bus.bus_id, bus_id) != 0) {
+            continue;
+        }
+
+        time_t trip_start = make_timestamp(d->departure_time);
+        if (trip_start == (time_t)-1) {
+            continue;
+        }
+        int trip_minutes = get_destination_duration(d->destination);
+        time_t trip_end = trip_start + (time_t)trip_minutes * 60;
+
+        if (check_start < trip_end && check_end > trip_start) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/* Past departures are finished, so set their buses to available (1) directly */
+static void update_buses_for_past_departures(void)
+{
+    for (Departure *d = past_departure; d != NULL; d = d->next) {
+        Bus *bus = find_bus_node(d->assigned_bus.bus_id);
+        if (bus != NULL) {
+            bus->bus_availability = 1;
+        }
+    }
+}
+
+/* Current/scheduled departures: unavailable (0) if currently inside [start, start + duration),
+   otherwise available (1) */
+static void update_buses_for_current_departures(void)
+{
+    for (Departure *d = current_departure; d != NULL; d = d->next) {
+        Bus *bus = find_bus_node(d->assigned_bus.bus_id);
+        if (bus == NULL) {
+            continue;
+        }
+
+        int duration_minutes = get_destination_duration(d->destination);
+        if (is_bus_currently_on_trip(d->departure_time, duration_minutes)) {
+            bus->bus_availability = 0;
+        } else {
+            bus->bus_availability = 1;
+        }
+    }
+}
+
+/* Copies updated bus capacity and availability into each current departure's assigned_bus copy */
+static void sync_current_departure_buses(void)
+{
+    for (Departure *d = current_departure; d != NULL; d = d->next) {
+        Bus *bus = find_bus_node(d->assigned_bus.bus_id);
+        if (bus == NULL) {
+            continue;
+        }
+
+        d->assigned_bus.bus_capacity = bus->bus_capacity;
+        d->assigned_bus.bus_availability = bus->bus_availability;
+        d->assigned_bus.next = NULL;
+    }
+}
+
 void update_bus_availability(void)
 {
-    for (Departure *cur = current_departure; cur != NULL; cur = cur->next) {
-        Bus *bus = find_bus_node(cur->assigned_bus.bus_id);
-        if (bus == NULL) {
-            continue;   // bus no longer in the list: keep the old copy
-        }
-        cur->assigned_bus.bus_capacity = bus->bus_capacity;
-        cur->assigned_bus.bus_availability = bus->bus_availability;
-        cur->assigned_bus.next = NULL;
-    }
+    update_buses_for_past_departures();
+    update_buses_for_current_departures();
+    sync_current_departure_buses();
 }
 
 void free_buses(void)
@@ -255,3 +367,7 @@ void free_buses(void)
     }
     buses = NULL;
 }
+
+void delete_bus(){
+    printf("done");
+};
