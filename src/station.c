@@ -57,26 +57,8 @@ static DestinationStat *find_stat(DestinationStat *stats, int count, const char 
     return NULL;
 }
 
-// True if t is now or earlier
-static bool time_is_past(Time t)
-{
-    time_t now = time(NULL);
-    struct tm *n = localtime(&now);
 
-    if (n == NULL)
-    {
-        return false;
-    }
-
-    int ny = n->tm_year + 1900, nm = n->tm_mon + 1;
-
-    if (t.year    != ny)          return t.year    < ny;
-    if (t.month   != nm)          return t.month   < nm;
-    if (t.day     != n->tm_mday)  return t.day     < n->tm_mday;
-    if (t.hours   != n->tm_hour)  return t.hours   < n->tm_hour;
-    return t.minutes <= n->tm_min;
-}
-
+//  moved time_is_past() to departure.c to be used by add_departure
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
 ///     Now the actual station.c functions
@@ -106,20 +88,30 @@ void modify_time(Departure *head)
            d->departure_time.hours, d->departure_time.minutes);
 
     // Ask for the new time until it is not in the past
+    //   1) not in the past
+    //   2) the bus has no other departure overlapping that slot
+
     Time new_time;
     while (1) {
         new_time = read_time("Enter the new departure date and time:");
-        if (!time_is_past(new_time))
-            break;
-        printf("That time is invalid, it is in the past. Try again.\n");
 
+        if (time_is_past(new_time)) {
+            printf("That time is invalid, it is in the past. Try again.\n");
+            continue;
+        }
 
-        if (!bus_is_available_for_slot(d->assigned_bus.bus_id, new_time, get_destination_duration(d->destination), d->departure_number)) {
+        if (!bus_is_available_for_slot(d->assigned_bus.bus_id, new_time,
+                                       get_destination_duration(d->destination),
+                                       d->departure_number)) {
             printf("Bus %s already has a departure at that time. Try again.\n", d->assigned_bus.bus_id);
             continue;
         }
         break;
     }
+
+
+
+
     d->departure_time = new_time;
 
     printf("Time updated.\n");

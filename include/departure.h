@@ -34,6 +34,14 @@ void add_departure(void);
 bool delete_departure(Departure **head, int departure_number);
 void delete_departure_menu(void);
 int time_compare(Time a, Time b);
+
+// Current local date & time (seconds dropped)
+Time time_now(void);
+
+// True if t is now or earlier (a departure can't be scheduled at that time)
+bool time_is_past(Time t);
+
+
 bool departure_is_full(Departure *departure);
 void departure_print_header(void);
 void departure_print(const Departure *d);

@@ -62,7 +62,14 @@ Departure *departure_create(void) {
     }
 
     // 3/Time BEFORE the bus, so we can check whether the bus is free at that time
-    node->departure_time = read_time("Departure date & time : ");
+    //    and it must be in the future
+    while (1) {
+        node->departure_time = read_time("Departure date & time : ");
+        if (!time_is_past(node->departure_time)) {
+            break;
+        }
+        printf("That time has already passed. Enter a future date and time.\n");
+    }
 
     // 4/ the bus: must exist, be available, and not be used at the same time
 
@@ -157,23 +164,44 @@ int time_compare(Time a, Time b) {
 }
 
 
-// function gets get time in seconds
-// then loads it to our time struct
-// then checks are current departure list
-// and move to past departures , the departures that have allready leaft :0
-void update_departure(void) {
+
+// Reads the clock and returns it as our Time struct
+Time time_now(void) {
+    Time now = {0};
+
     time_t raw = time(NULL);
     struct tm *lt = localtime(&raw);
     if (lt == NULL) {
-        return;
+        return now;     // all zeros -> every real date counts as "future"
     }
 
-    Time now = {0};
     now.year    = lt->tm_year + 1900;
     now.month   = lt->tm_mon + 1;
     now.day     = lt->tm_mday;
     now.hours   = lt->tm_hour;
     now.minutes = lt->tm_min;
+    return now;
+}
+
+// True if t is now or earlier
+bool time_is_past(Time t) {
+    return time_compare(t, time_now()) <= 0;
+}
+
+
+
+
+
+
+// function gets get time in seconds
+// then loads it to our time struct
+// then checks are current departure list
+// and move to past departures , the departures that have allready leaft :0
+void update_departure(void) {
+    Time now = time_now();
+    if (now.year == 0) {
+        return;         // clock not readable, don't move anything
+    }
 
     Departure *prev = NULL;
     Departure *curr = current_departure;
@@ -375,7 +403,7 @@ void save_departures(const char *path, Departure *head) {
 
     FILE *file = fopen(path, "w");
     if (file == NULL) {
-        perror(path);   
+        perror(path);
         return;
     }
 
