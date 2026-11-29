@@ -35,16 +35,21 @@ bool delete_departure(Departure **head, int departure_number);
 void delete_departure_menu(void);
 int time_compare(Time a, Time b);
 
-// Current local date & time (seconds dropped)
+// current local date & time no secs
 Time time_now(void);
 
-// True if t is now or earlier (a departure can't be scheduled at that time)
+// True if t is now or earlier
 bool time_is_past(Time t);
+
+// writes t as "05/12/2026 08:05" into out
+#define TIME_TEXT_MAX 32
+void format_time(Time t, char *out, int size);
 
 
 bool departure_is_full(Departure *departure);
 void departure_print_header(void);
 void departure_print(const Departure *d);
+void departure_print_footer(void);
 void print_departure_list(Departure *head);
 void print_ordered_departure_list(Departure **head);
 void load_departures(const char *path, Departure **head);

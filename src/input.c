@@ -1,4 +1,6 @@
 #include "input.h"
+#include "ui.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -49,17 +51,17 @@ int read_int(const char *prompt) {
 
 
         while (1) {
-        printf("%s", prompt);
+        printf(ANSI_BOLD "  %s" ANSI_RESET, prompt);
         int result = scanf("%d", &value);
         if (result == EOF) {
-            printf("\nInput closed.\n");
+            printf(ANSI_RED "\n  ! Input closed.\n" ANSI_RESET);
             exit(1);
         }
         if (result == 1) {
             clear_input_buffer();
             return value;
         }
-        printf("Please enter a valid number.\n");
+        ui_inline_error("Please enter a valid number.");
         clear_input_buffer();
     }
 
@@ -75,7 +77,7 @@ int read_int_range(const char *prompt, int min, int max) {
         if (value >= min && value <= max) {
             return value;
         }
-        printf("Please enter a number between %d and %d.\n", min, max);
+        ui_inline_error("Please enter a number between %d and %d.", min, max);
     }
 }
 
@@ -87,10 +89,10 @@ void read_string(const char *prompt, char *buffer, int size) {
     }
 
     while (1) {
-        printf("%s", prompt);
+        printf(ANSI_BOLD "  %s" ANSI_RESET, prompt);
         int result = scanf(" %199[^\n]", temp);
-        if (result == EOF) {   
-            printf("\nInput closed.\n");
+        if (result == EOF) {
+            printf(ANSI_RED "\n  ! Input closed.\n" ANSI_RESET);
             exit(1);
         }
         if (result == 1) {
@@ -99,7 +101,7 @@ void read_string(const char *prompt, char *buffer, int size) {
             buffer[size - 1] = '\0';
             return;
         }
-        printf("Input cannot be empty.\n");
+        ui_inline_error("Input cannot be empty.");
         clear_input_buffer();
     }
 }
@@ -107,21 +109,21 @@ void read_string(const char *prompt, char *buffer, int size) {
 Time read_time(const char *prompt) {
     Time t = {0};
 
-    printf("%s\n", prompt);
-    t.year  = read_int_range("Year: ", 2026, 2100);
-    t.month = read_int_range("Month (1-12): ", 1, 12);
+    printf(ANSI_CYAN ANSI_BOLD "\n  %s\n" ANSI_RESET, prompt);
+    t.year  = read_int_range("  Year (2026-2100): ", 2026, 2100);
+    t.month = read_int_range("  Month (1-12): ", 1, 12);
 
     while (1) {
-        t.day = read_int_range("Day (1-31): ", 1, 31);
+        t.day = read_int_range("  Day (1-31): ", 1, 31);
         if (is_valid_date(t.year, t.month, t.day)) {
             break;
         }
-        printf("Month %d of %d has only %d days.\n",
-               t.month, t.year, days_in_month(t.year, t.month));
+        ui_inline_error("Month %d of %d has only %d days.",
+                        t.month, t.year, days_in_month(t.year, t.month));
     }
 
-    t.hours   = read_int_range("Hours (0-23): ", 0, 23);
-    t.minutes = read_int_range("Minutes (0-59): ", 0, 59);
+    t.hours   = read_int_range("  Hours (0-23): ", 0, 23);
+    t.minutes = read_int_range("  Minutes (0-59): ", 0, 59);
 
     return t;
 }

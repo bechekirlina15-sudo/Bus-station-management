@@ -7,6 +7,8 @@
 #include "destination.h"
 #include "data.h"    // destinations, FILE_DESTINATIONS
 #include "input.h"   // read_int_range, read_string
+#include "ui.h"
+#include <errno.h>
 
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -14,7 +16,7 @@
 /////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // Case-insensitive compare: true if a and b are the same text ignoring upper/lower case
-// (we write our own because strcasecmp is not standard C)
+
 static bool same_name_ignore_case(const char *a, const char *b)
 {
     while (*a != '\0' && *b != '\0') {
@@ -27,7 +29,7 @@ static bool same_name_ignore_case(const char *a, const char *b)
     return *a == '\0' && *b == '\0';   // both strings must end at the same time
 }
 
-// Returns a ptr to the node with this name (ignoring case), or NULL if not found
+// Returns a ptr to the node with this name while ignoring case or NULL if not found
 static Destination *find_destination_node(const char *name)
 {
     if (name == NULL) {
@@ -41,7 +43,7 @@ static Destination *find_destination_node(const char *name)
     return NULL;
 }
 
-// Appends a node at the end of the list, so the file order is kept
+// Appends a node at the end of the list so the file order is kept
 static void append_destination(Destination *node)
 {
     node->next = NULL;
@@ -67,7 +69,7 @@ void load_destination(void)
 {
     FILE *file = fopen(FILE_DESTINATIONS, "r");
     if (file == NULL) {
-        perror(FILE_DESTINATIONS);
+        ui_log_warning("Could not open %s (%s).", FILE_DESTINATIONS, strerror(errno));
         return;
     }
 
@@ -83,28 +85,29 @@ void load_destination(void)
         int duration = 0;
 
         // Handles only lines that follow the format "Oran;270"
-        // (%63[^;] keeps spaces, so "Tizi Ouzou" works)
+        // %63[^;] keeps spaces so "Tizi Ouzou" works 
+        // cool right?
         if (sscanf(line, "%63[^;];%d", name, &duration) != 2) {
-            fprintf(stderr, "%s line %d: expected 2 fields, line skipped\n",
+            ui_log_warning("%s line %d: expected 2 fields, line skipped",
                     FILE_DESTINATIONS, line_no);
             continue;
         }
 
         if (duration < 1) {
-            fprintf(stderr, "%s line %d: invalid distance, line skipped\n",
+            ui_log_warning("%s line %d: invalid distance, line skipped",
                     FILE_DESTINATIONS, line_no);
             continue;
         }
 
         if (find_destination_node(name) != NULL) {
-            fprintf(stderr, "%s line %d: duplicate destination '%s', line skipped\n",
+            ui_log_warning("%s line %d: duplicate destination '%s', line skipped",
                     FILE_DESTINATIONS, line_no, name);
             continue;
         }
 
         Destination *node = malloc(sizeof(Destination));
         if (node == NULL) {
-            perror("Failed to allocate Destination node");
+            ui_log_warning("Out of memory while loading %s.", FILE_DESTINATIONS);
             break;
         }
         memset(node, 0, sizeof(*node));
@@ -121,7 +124,7 @@ void save_destination(void)
 {
     FILE *file = fopen(FILE_DESTINATIONS, "w");
     if (file == NULL) {
-        perror(FILE_DESTINATIONS);
+        ui_log_warning("Could not write %s (%s).", FILE_DESTINATIONS, strerror(errno));
         return;
     }
 
@@ -155,22 +158,25 @@ const char *get_destination_name(const char *name)
 // Worker option 9
 void add_destination(void)
 {
+    ui_box_header("ADD DESTINATION", "Add a new city served by the station");
+    printf("\n");
+
     char name[DEST_NAME_MAX];
     read_string("Destination name (max 63 chars, no ';'): ", name, sizeof(name));
 
-    // The ; is the separator in the file, so a name can't contain it
+    // The ; is the separator in the file so a name can't contain it
     if (strchr(name, ';') != NULL) {
-        printf("A destination name can't contain ';'.\n");
+        ui_error("A destination name can't contain ';'. The destination was not added.");
         return;
     }
     if (find_destination_node(name) != NULL) {
-        printf("Destination %s already exists.\n", name);
+        ui_error("Destination %s already exists. The destination was not added.", name);
         return;
     }
 
     Destination *node = malloc(sizeof(Destination));
     if (node == NULL) {
-        perror("Failed to allocate Destination node");
+        ui_error("Out of memory. The destination was not added.");
         return;
     }
     memset(node, 0, sizeof(*node));
@@ -179,11 +185,11 @@ void add_destination(void)
     node->duration = read_int_range("Duration (minutes, 1-10000): ", 1, 10000);
     append_destination(node);
 
-    printf("Destination %s added.\n", node->name);
+    ui_success("Destination %s was added (trip duration: %d min).", node->name, node->duration);
 }
 
 
-/* Returns destination duration/distance value for a destination name, or 0 if not found */
+// Returns destination duration/distance value for a destination name or 0 if not found 
 int get_destination_duration(const char *dest_name)
 {
     if (dest_name == NULL) {
@@ -215,6 +221,8 @@ void free_destinations(void)
     destinations = NULL;
 }
 
-void delete_destination(){
-    printf("done");
-}; 
+void delete_destination(void)
+{
+    ui_box_header("DELETE DESTINATION", NULL);
+    ui_info("Deleting a destination is not available yet. Nothing was changed.");
+}

@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "login.h"
+#include "ui.h"
+#include <errno.h>
 
 // Creating empty lists at the start
 Credentials *worker_logins = NULL;
@@ -35,14 +37,14 @@ static void load_login_file(Credentials **head, const char *path)
         char user[MAX_LOGIN_LEN];
         char pass[MAX_LOGIN_LEN];
 
-        // Handels only line that folow the format "username;password"
+        // handels only line that folow the format "username;password"
         if (sscanf(line, "%63[^;\r\n];%63[^;\r\n]", user, pass) != 2) {
             continue;
         }
 
         Credentials *node = malloc(sizeof(Credentials));
         if (node == NULL) {
-            perror("Failed to allocate login node");
+            ui_log_warning("Out of memory while loading %s.", path);
             break;
         }
         strcpy(node->username, user);
@@ -69,8 +71,7 @@ static void save_login_file(Credentials **head, const char *path)
 
     FILE *file = fopen(path, "w");
     if (file == NULL) {
-        perror("Could not open login file for writing");
-
+        ui_log_warning("Could not write %s (%s).", path, strerror(errno));
     }
 
     Credentials *cur = *head;
@@ -137,7 +138,7 @@ static bool check_login(Credentials *head, const Credentials *creds)
 
     Credentials *account = find_login(head, creds->username);
     if (account == NULL) {
-        return false;                      /* unknown username */
+        return false;                      // unknown username
     }
     return strcmp(account->password, creds->password) == 0;
 }
@@ -178,7 +179,7 @@ static bool register_login(Credentials **head, const Credentials *creds)
 
     Credentials *node = malloc(sizeof(Credentials));
     if (node == NULL) {
-        perror("Failed to allocate login node");
+        ui_log_warning("Out of memory: could not create the account.");
         return false;
     }
     strncpy(node->username, creds->username, MAX_LOGIN_LEN - 1);
@@ -187,7 +188,7 @@ static bool register_login(Credentials **head, const Credentials *creds)
     node->password[MAX_LOGIN_LEN - 1] = '\0';
     node->next = NULL;
 
-    // First account
+    // first account
     if (*head == NULL) {
         *head = node;
         return true;

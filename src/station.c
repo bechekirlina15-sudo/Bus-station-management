@@ -8,6 +8,7 @@
 #include "station.h"
 #include "list.h"
 #include "input.h"
+#include "ui.h"
 
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -26,7 +27,7 @@ static Departure *ask_and_find(Departure *head)
     int id = read_int("Enter departure ID: ");
     Departure *d = list_find(head, id);
     if (d == NULL)
-        printf("Departure %d not found.\n", id);
+        ui_error("Departure %d was not found.", id);
     return d;
 }
 
@@ -73,19 +74,25 @@ static DestinationStat *find_stat(DestinationStat *stats, int count, const char 
 // Modify the time of a departure for worker only!
 void modify_time(Departure *head)
 {
+    ui_box_header("MODIFY DEPARTURE TIME", "Move a departure to a new date and time");
+
     if (head == NULL) {
-        printf("No departures in the system.\n");
+        ui_info("There are no departures in the system.");
         return;
     }
+
+    printf("\n");
+    print_departure_list(head);
+    printf("\n");
 
     Departure *d = ask_and_find(head);   // asks for the ID, prints "not found" itself
     if (d == NULL)
         return;
 
     // Show the current date and time, with this forma--> 05/12/2026 08:05
-    printf("Current time: %02d/%02d/%d %02d:%02d\n",
-           d->departure_time.day, d->departure_time.month, d->departure_time.year,
-           d->departure_time.hours, d->departure_time.minutes);
+    char old_text[TIME_TEXT_MAX];
+    format_time(d->departure_time, old_text, sizeof old_text);
+    printf(ANSI_DIM "\n  Current date & time: " ANSI_RESET ANSI_BOLD "%s\n" ANSI_RESET, old_text);
 
     // Ask for the new time until it is not in the past
     //   1) not in the past
@@ -93,17 +100,17 @@ void modify_time(Departure *head)
 
     Time new_time;
     while (1) {
-        new_time = read_time("Enter the new departure date and time:");
+        new_time = read_time("New departure date & time");
 
         if (time_is_past(new_time)) {
-            printf("That time is invalid, it is in the past. Try again.\n");
+            ui_inline_error("That time is in the past. Try again.");
             continue;
         }
 
         if (!bus_is_available_for_slot(d->assigned_bus.bus_id, new_time,
                                        get_destination_duration(d->destination),
                                        d->departure_number)) {
-            printf("Bus %s already has a departure at that time. Try again.\n", d->assigned_bus.bus_id);
+            ui_inline_error("Bus %s already has a departure at that time. Try again.", d->assigned_bus.bus_id);
             continue;
         }
         break;
@@ -114,9 +121,14 @@ void modify_time(Departure *head)
 
     d->departure_time = new_time;
 
-    printf("Time updated.\n");
+    char new_text[TIME_TEXT_MAX];
+    format_time(new_time, new_text, sizeof new_text);
+
+    printf("\n");
     departure_print_header();
     departure_print(d);
+    departure_print_footer();
+    ui_success("Departure %d was moved from %s to %s.", d->departure_number, old_text, new_text);
 }
 
 
@@ -125,17 +137,20 @@ void modify_time(Departure *head)
 // filter: 1 = by ID  filter: 2 = by destination, anything else ---> ask the user
 void search_departure(Departure *head, int choice)
 {
+    ui_box_header("SEARCH DEPARTURE", (choice == 2) ? "Type a destination (or part of it)" : NULL);
+
     if (head == NULL) {
-        printf("No departures.\n");
+        ui_info("There are no departures to search.");
         return;
     }
 
     if (choice != 1 && choice != 2) {
-        printf("Search by:\n");
-        printf("  1. Departure ID\n");
-        printf("  2. Destination\n");
+        printf(ANSI_YELLOW ANSI_BOLD "\n  Search by\n\n" ANSI_RESET);
+        ui_option(1, "Departure ID");
+        ui_option(2, "Destination");
         choice = read_int_range("Your choice: ", 1, 2);
     }
+    printf("\n");
 
     if (choice == 1) {
         // Search ONE departure by its ID
@@ -143,8 +158,11 @@ void search_departure(Departure *head, int choice)
         if (d == NULL)
             return;
 
+        printf("\n");
         departure_print_header();
         departure_print(d);
+        departure_print_footer();
+        ui_success("Departure %d found.", d->departure_number);
     }
     else {
         // Search ALL departures whose destination contains the text typed
@@ -154,17 +172,21 @@ void search_departure(Departure *head, int choice)
         int found = 0;                                   // number of matches
         for (Departure *cur = head; cur != NULL; cur = cur->next) {
             if (contains_ignore_case(cur->destination, query)) {
-                if (found == 0)
+                if (found == 0) {
+                    printf("\n");
                     departure_print_header();            // header printed once, before the first match
+                }
                 departure_print(cur);
                 found++;
             }
         }
 
-        if (found == 0)
-            printf("No departure found for \"%s\".\n", query);
-        else
-            printf("%d departure(s) found.\n", found);
+        if (found == 0) {
+            ui_error("No departure found for \"%s\".", query);
+        } else {
+            departure_print_footer();
+            ui_success("%d departure(s) found for \"%s\".", found, query);
+        }
     }
 }
 
@@ -176,8 +198,10 @@ void search_departure(Departure *head, int choice)
 // Statistics for the worker: overall totals + a summary per destination
 void display_statistics(Departure **head)
 {
+    ui_box_header("STATION STATISTICS", "Seats and occupancy of the upcoming departures");
+
     if (head == NULL || *head == NULL) {
-        printf("No departures.\n");
+        ui_info("There are no departures, so there are no statistics yet.");
         return;
     }
 
@@ -187,7 +211,7 @@ void display_statistics(Departure **head)
     int n = list_length(*head);
     DestinationStat *stats = calloc(n, sizeof *stats);
     if (stats == NULL) {
-        printf("Out of memory.\n");
+        ui_error("Out of memory. The statistics could not be computed.");
         return;
     }
 
@@ -217,21 +241,53 @@ void display_statistics(Departure **head)
         s->reserved += seats_taken;
     }
 
-    // Overall summary
-    printf("Departures      : %d\n", total);
-    printf("Full departures : %d\n", full);
-    printf("Total seats     : %d\n", capacity);
-    printf("Reserved seats  : %d\n", reserved);
-    printf("Free seats      : %d\n", capacity - reserved);
-    if (capacity > 0)
-        printf("Occupancy       : %.1f%%\n", 100.0 * reserved / capacity);
+    // Overall summary, in a box
+    double occupancy = (capacity > 0) ? 100.0 * reserved / capacity : 0.0;
+    char bar[128];
+    ui_progress_bar(bar, sizeof bar, occupancy, 20);
 
-    // Per destination
-    printf("\nPer destination:\n");
-    for (int i = 0; i < count; i++)
-        printf("  %-20s %d departure(s), %d/%d reserved\n",
-               stats[i].name, stats[i].departures,
-               stats[i].reserved, stats[i].capacity);
+    printf("\n");
+    ui_box_open(ANSI_CYAN);
+    ui_box_line(ANSI_CYAN, ANSI_YELLOW ANSI_BOLD "Overview");
+    ui_box_line(ANSI_CYAN, " ");
+    ui_box_line(ANSI_CYAN, "Departures       : " ANSI_BOLD "%d", total);
+    ui_box_line(ANSI_CYAN, "Full departures  : " ANSI_RED ANSI_BOLD "%d", full);
+    ui_box_line(ANSI_CYAN, "Total seats      : " ANSI_BOLD "%d", capacity);
+    ui_box_line(ANSI_CYAN, "Reserved seats   : " ANSI_BOLD "%d", reserved);
+    ui_box_line(ANSI_CYAN, "Free seats       : " ANSI_GREEN ANSI_BOLD "%d", capacity - reserved);
+    ui_box_line(ANSI_CYAN, "Occupancy        : " ANSI_GREEN "%s" ANSI_RESET " %.1f%%", bar, occupancy);
+    ui_box_close(ANSI_CYAN);
+
+    // Per destination, in a table
+    const int cols[] = { 16, 10, 10, 10, 9 };
+    printf(ANSI_MAGENTA ANSI_BOLD "\n  Per destination\n" ANSI_RESET);
+    ui_table_rule(cols, 5, UI_TOP);
+    ui_table_cell("Destination", cols[0], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Departures",  cols[1], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Reserved",    cols[2], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Capacity",    cols[3], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Occupancy",   cols[4], ANSI_YELLOW ANSI_BOLD);
+    ui_table_end_row();
+    ui_table_rule(cols, 5, UI_MIDDLE);
+
+    for (int i = 0; i < count; i++) {
+        char deps[16], res[16], cap[16], occ[16];
+        snprintf(deps, sizeof deps, "%d", stats[i].departures);
+        snprintf(res,  sizeof res,  "%d", stats[i].reserved);
+        snprintf(cap,  sizeof cap,  "%d", stats[i].capacity);
+        snprintf(occ,  sizeof occ,  "%.1f%%",
+                 stats[i].capacity > 0 ? 100.0 * stats[i].reserved / stats[i].capacity : 0.0);
+
+        ui_table_cell(stats[i].name, cols[0], ANSI_BOLD);
+        ui_table_cell(deps, cols[1], NULL);
+        ui_table_cell(res,  cols[2], NULL);
+        ui_table_cell(cap,  cols[3], NULL);
+        ui_table_cell(occ,  cols[4], ANSI_GREEN);
+        ui_table_end_row();
+    }
+    ui_table_rule(cols, 5, UI_BOTTOM);
+
+    ui_success("Statistics computed for %d departure(s) to %d destination(s).", total, count);
 
     free(stats);
 }

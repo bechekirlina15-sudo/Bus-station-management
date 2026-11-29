@@ -4,11 +4,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <errno.h>
 
 #include "departure.h"
 #include "bus.h"
 #include "data.h"
 #include "input.h"
+#include "ui.h"
 
 
 
@@ -68,7 +70,7 @@ void load_buses(void)
 {
     FILE *file = fopen(FILE_BUSES, "r");
     if (file == NULL) {
-        perror(FILE_BUSES);
+        ui_log_warning("Could not open %s (%s).", FILE_BUSES, strerror(errno));
         return;
     }
 
@@ -86,25 +88,25 @@ void load_buses(void)
 
         // Handles only lines that follow the format "BUS-01;45;1"
         if (sscanf(line, "%19[^;];%d;%d", id, &capacity, &availability) != 3) {
-            fprintf(stderr, "%s line %d: expected 3 fields, line skipped\n", FILE_BUSES, line_no);
+            ui_log_warning("%s line %d: expected 3 fields, line skipped", FILE_BUSES, line_no);
             continue;
         }
 
         if (capacity < 1 || (availability != 0 && availability != 1)) {
-            fprintf(stderr, "%s line %d: invalid capacity/availability, line skipped\n",
+            ui_log_warning("%s line %d: invalid capacity/availability, line skipped",
                     FILE_BUSES, line_no);
             continue;
         }
 
         if (find_bus_node(id) != NULL) {
-            fprintf(stderr, "%s line %d: duplicate bus '%s', line skipped\n",
+            ui_log_warning("%s line %d: duplicate bus '%s', line skipped",
                     FILE_BUSES, line_no, id);
             continue;
         }
 
         Bus *node = malloc(sizeof(Bus));
         if (node == NULL) {
-            perror("Failed to allocate Bus node");
+            ui_log_warning("Out of memory while loading %s.", FILE_BUSES);
             break;
         }
         memset(node, 0, sizeof(*node));
@@ -122,7 +124,7 @@ void save_buses(void)
 {
     FILE *file = fopen(FILE_BUSES, "w");
     if (file == NULL) {
-        perror(FILE_BUSES);
+        ui_log_warning("Could not write %s (%s).", FILE_BUSES, strerror(errno));
         return;
     }
 
@@ -160,21 +162,24 @@ bool find_bus_by_id(const char *id, Bus *out)
 // Worker option 8
 void add_bus(void)
 {
+    ui_box_header("ADD BUS", "Register a new bus in the fleet");
+    printf("\n");
+
     char id[BUS_ID_MAX];
     read_string("Bus ID (max 19 chars, no ';'): ", id, sizeof(id));
 
     if (!is_valid_bus_id(id)) {
-        printf("Invalid bus ID (it can't be empty or contain ';').\n");
+        ui_error("Invalid bus ID: it can't be empty or contain ';'. The bus was not added.");
         return;
     }
     if (find_bus_node(id) != NULL) {
-        printf("Bus %s already exists.\n", id);
+        ui_error("Bus %s already exists. The bus was not added.", id);
         return;
     }
 
     Bus *node = malloc(sizeof(Bus));
     if (node == NULL) {
-        perror("Failed to allocate Bus node");
+        ui_error("Out of memory. The bus was not added.");
         return;
     }
     memset(node, 0, sizeof(*node));
@@ -184,35 +189,47 @@ void add_bus(void)
     node->bus_availability = read_int_range("Available? (1 = yes, 0 = no): ", 0, 1);
     append_bus(node);
 
-    printf("Bus %s added.\n", node->bus_id);
+    ui_success("Bus %s was added: %d seats, %s.", node->bus_id, node->bus_capacity,
+               node->bus_availability ? "available" : "not available");
 }
 
 // Worker option 10
 void search_bus(void)
 {
+    ui_box_header("SEARCH BUS", "Bus details and the departures that use it");
+
     if (buses == NULL) {
-        printf("No buses in the system.\n");
+        ui_info("There are no buses in the system.");
         return;
     }
 
+    printf("\n");
     char id[BUS_ID_MAX];
     read_string("Bus ID: ", id, sizeof(id));
 
     Bus *bus = find_bus_node(id);
     if (bus == NULL) {
-        printf("Bus %s not found.\n", id);
+        ui_error("Bus %s was not found.", id);
         return;
     }
 
-    printf("\nBus ID       : %s\n", bus->bus_id);
-    printf("Capacity     : %d seats\n", bus->bus_capacity);
-    printf("Availability : %s\n\n", bus->bus_availability ? "available" : "not available");
+    // Bus card
+    printf("\n");
+    ui_box_open(ANSI_CYAN);
+    ui_box_line(ANSI_CYAN, ANSI_YELLOW ANSI_BOLD "Bus %s", bus->bus_id);
+    ui_box_line(ANSI_CYAN, " ");
+    ui_box_line(ANSI_CYAN, "Capacity     : " ANSI_BOLD "%d seats", bus->bus_capacity);
+    ui_box_line(ANSI_CYAN, "Availability : %s",
+                bus->bus_availability ? ANSI_GREEN ANSI_BOLD "available"
+                                      : ANSI_RED ANSI_BOLD "not available");
+    ui_box_close(ANSI_CYAN);
 
     // Every current departure that uses this bus
     int found = 0;
     for (Departure *cur = current_departure; cur != NULL; cur = cur->next) {
         if (strcmp(cur->assigned_bus.bus_id, bus->bus_id) == 0) {
             if (found == 0) {
+                printf(ANSI_MAGENTA ANSI_BOLD "\n  Departures using this bus\n" ANSI_RESET);
                 departure_print_header();   // header printed once, before the first match
             }
             departure_print(cur);
@@ -221,9 +238,10 @@ void search_bus(void)
     }
 
     if (found == 0) {
-        printf("No departure uses bus %s.\n", bus->bus_id);
+        ui_success("Bus %s found. No upcoming departure uses it.", bus->bus_id);
     } else {
-        printf("%d departure(s) use bus %s.\n", found, bus->bus_id);
+        departure_print_footer();
+        ui_success("Bus %s found. %d upcoming departure(s) use it.", bus->bus_id, found);
     }
 }
 
@@ -234,7 +252,7 @@ void search_bus(void)
 
 
 
-/* Converts a Time struct into a timestamp in seconds, or (time_t)-1 on failure */
+// Converts a time struct into a timestamp in seconds
 static time_t make_timestamp(Time t)
 {
     struct tm tm_info = {0};
@@ -250,7 +268,7 @@ static time_t make_timestamp(Time t)
 
 
 
-/* Returns true if current real time is inside [start, start + duration_minutes) */
+// Returns true if current real time is inside [start, start + duration_minutes]
 static bool is_bus_currently_on_trip(Time start, int duration_minutes)
 {
     time_t now = time(NULL);
@@ -267,8 +285,8 @@ static bool is_bus_currently_on_trip(Time start, int duration_minutes)
     return (now >= trip_start && now < trip_end);
 }
 
-/* Returns true if bus_id has no overlapping departure in [start_time, start_time + duration_minutes).
-   Pass skip_departure_num = 0 when creating a new departure, or the departure's own number when editing. */
+// Returns true if bus_id has no overlapping departure in [start_time, start_time + duration_minutes]
+
 bool bus_is_available_for_slot(const char *bus_id, Time start_time,
                                int duration_minutes, int skip_departure_num)
 {
@@ -305,7 +323,7 @@ bool bus_is_available_for_slot(const char *bus_id, Time start_time,
     return true;
 }
 
-/* Past departures are finished, so set their buses to available (1) directly */
+// Past departures are finished so set their buses to available aka 1
 static void update_buses_for_past_departures(void)
 {
     for (Departure *d = past_departure; d != NULL; d = d->next) {
@@ -316,8 +334,8 @@ static void update_buses_for_past_departures(void)
     }
 }
 
-/* Current/scheduled departures: unavailable (0) if currently inside [start, start + duration),
-   otherwise available (1) */
+// Current/scheduled departures: unavailable -> 0 if currently inside [start, start + duration]
+ //  otherwise available -> 1
 static void update_buses_for_current_departures(void)
 {
     for (Departure *d = current_departure; d != NULL; d = d->next) {
@@ -335,7 +353,7 @@ static void update_buses_for_current_departures(void)
     }
 }
 
-/* Copies updated bus capacity and availability into each current departure's assigned_bus copy */
+// Copies updated bus capacity and availability into each current departure's assigned_bus copy
 static void sync_current_departure_buses(void)
 {
     for (Departure *d = current_departure; d != NULL; d = d->next) {
@@ -368,6 +386,8 @@ void free_buses(void)
     buses = NULL;
 }
 
-void delete_bus(){
-    printf("done");
-};
+void delete_bus(void)
+{
+    ui_box_header("DELETE BUS", NULL);
+    ui_info("Deleting a bus is not available yet. Nothing was changed.");
+}

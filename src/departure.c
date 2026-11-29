@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <errno.h>
 
 
 
@@ -13,6 +14,7 @@
 #include "bus.h"
 #include "destination.h"
 #include "reservation.h"
+#include "ui.h"
 
 
 
@@ -33,6 +35,8 @@ Departure *departure_create(void) {
 
     // we fill our departure structure
     // While making sure all input is valid
+    ui_box_header("ADD DEPARTURE", "Fill in the details of the new departure");
+    printf("\n");
 
     // 1/ make sure departure number is in a range and unique
     while (1) {
@@ -45,7 +49,7 @@ Departure *departure_create(void) {
         if (!duplicate) {
             break;
         }
-        printf("Existing departure number. Choose a new unique one.\n");
+        ui_inline_error("Departure number already used. Choose a new unique one.");
 
 
     }
@@ -58,17 +62,17 @@ Departure *departure_create(void) {
             strcpy(node->destination, get_destination_name(node->destination));
             break;
         }
-        printf("Unknown destination. Choose a valid destination.\n");
+        ui_inline_error("Unknown destination. Choose a valid destination.");
     }
 
     // 3/Time BEFORE the bus, so we can check whether the bus is free at that time
     //    and it must be in the future
     while (1) {
-        node->departure_time = read_time("Departure date & time : ");
+        node->departure_time = read_time("Departure date & time");
         if (!time_is_past(node->departure_time)) {
             break;
         }
-        printf("That time has already passed. Enter a future date and time.\n");
+        ui_inline_error("That time has already passed. Enter a future date and time.");
     }
 
     // 4/ the bus: must exist, be available, and not be used at the same time
@@ -76,14 +80,14 @@ Departure *departure_create(void) {
 
    while (1) {
         char chosen_id[BUS_ID_MAX];
-        read_string("Bus ID (max 19 chars): ", chosen_id, sizeof(chosen_id));
+        read_string("\n  Bus ID (max 19 chars): ", chosen_id, sizeof(chosen_id));
 
         if (!find_bus_by_id(chosen_id, &node->assigned_bus)) {
-            printf("Bus not found. Enter a valid Bus ID.\n");
+            ui_inline_error("Bus not found. Enter a valid Bus ID.");
             continue;
         }
         if (!bus_is_available_for_slot(chosen_id, node->departure_time, get_destination_duration(node->destination), 0)){
-            printf("Bus %s is not available. Choose another bus.\n", chosen_id);
+            ui_inline_error("Bus %s is busy at that time. Choose another bus.", chosen_id);
             continue;
         }
 
@@ -107,15 +111,26 @@ Departure *departure_create(void) {
 void add_departure(void) {
     Departure *node = departure_create();
     if (node == NULL) {
+        ui_error("Out of memory. The departure was not added.");
         return;
     }
 
     if (!list_insert(&current_departure, node)) {
-        printf("Could not add departure %d.\n", node->departure_number);
+        ui_error("Could not add departure %d. Nothing was changed.", node->departure_number);
         free(node);
         return;
     }
-    printf("Departure %d added.\n", node->departure_number);
+
+    char when[TIME_TEXT_MAX];
+    format_time(node->departure_time, when, sizeof when);
+
+    printf("\n");
+    departure_print_header();
+    departure_print(node);
+    departure_print_footer();
+    ui_success("Departure %d to %s on %s was added (bus %s, %d seats).",
+               node->departure_number, node->destination, when,
+               node->assigned_bus.bus_id, node->available_seats);
 }
 
 // Deletes the departure and its reservations. Returns true if it existed.
@@ -130,14 +145,25 @@ bool delete_departure(Departure **head, int departure_number) {
     return true;
 }
 
-// Worker menu option 2: asks, deletes, prints the result
+// Worker menu option 2: shows the list, asks, deletes, prints the result
 void delete_departure_menu(void) {
+    ui_box_header("DELETE DEPARTURE", "Its reservations are cancelled too");
+
+    if (current_departure == NULL) {
+        ui_info("There are no departures to delete.");
+        return;
+    }
+
+    printf("\n");
+    print_departure_list(current_departure);
+    printf("\n");
+
     int number = read_int_range("Departure number to delete: ", 1, 99999);
 
     if (delete_departure(&current_departure, number)) {
-        printf("Departure %d deleted.\n", number);
+        ui_success("Departure %d was deleted.", number);
     } else {
-        printf("Departure %d not found.\n", number);
+        ui_error("Departure %d was not found. Nothing was deleted.", number);
     }
 }
 /////////////////////////////////////////////////////////////////////////////////////////////
@@ -186,6 +212,12 @@ Time time_now(void) {
 // True if t is now or earlier
 bool time_is_past(Time t) {
     return time_compare(t, time_now()) <= 0;
+}
+
+// Writes t as "05/12/2026 08:05" (the same format everywhere in the program)
+void format_time(Time t, char *out, int size) {
+    snprintf(out, size, "%02d/%02d/%04d %02d:%02d",
+             t.day, t.month, t.year, t.hours, t.minutes);
 }
 
 
@@ -243,28 +275,57 @@ bool departure_is_full(Departure *departure) {
     return departure->available_seats <= 0;
 }
 
+// Width of each column of the departures table
+static const int DEP_COLS[] = { 6, 16, 16, 10, 10 };
+#define DEP_COL_COUNT 5
+
+// Prints the top of the table and the column names
 void departure_print_header(void) {
-    printf("%-8s %-20s %-16s %-10s %-8s\n",
-           "No.", "Destination", "Date & Time", "Bus ID", "Seats");
-    printf("--------------------------------------------------------------------\n");
+    ui_table_rule(DEP_COLS, DEP_COL_COUNT, UI_TOP);
+    ui_table_cell("No.",         DEP_COLS[0], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Destination", DEP_COLS[1], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Date & Time", DEP_COLS[2], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Bus ID",      DEP_COLS[3], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Free seats",  DEP_COLS[4], ANSI_YELLOW ANSI_BOLD);
+    ui_table_end_row();
+    ui_table_rule(DEP_COLS, DEP_COL_COUNT, UI_MIDDLE);
 }
 
+// Prints one row. Free seats: green = plenty, yellow = less than 25% left, red = FULL
 void departure_print(const Departure *d) {
     if (d == NULL) {
         return;
     }
-    printf("%-8d %-20s %04d-%02d-%02d %02d:%02d %-10s %-8d\n",
-           d->departure_number,
-           d->destination,
-           d->departure_time.year,
-           d->departure_time.month,
-           d->departure_time.day,
-           d->departure_time.hours,
-           d->departure_time.minutes,
-           d->assigned_bus.bus_id,
-           d->available_seats);
+
+    char number[16], when[TIME_TEXT_MAX], seats[16];
+    snprintf(number, sizeof number, "%d", d->departure_number);
+    format_time(d->departure_time, when, sizeof when);
+
+    const char *seat_color = ANSI_GREEN;
+    if (d->available_seats <= 0) {
+        snprintf(seats, sizeof seats, "FULL");
+        seat_color = ANSI_RED ANSI_BOLD;
+    } else {
+        snprintf(seats, sizeof seats, "%d/%d", d->available_seats, d->assigned_bus.bus_capacity);
+        if (d->available_seats * 4 < d->assigned_bus.bus_capacity) {
+            seat_color = ANSI_YELLOW;
+        }
+    }
+
+    ui_table_cell(number,              DEP_COLS[0], ANSI_BOLD);
+    ui_table_cell(d->destination,      DEP_COLS[1], NULL);
+    ui_table_cell(when,                DEP_COLS[2], NULL);
+    ui_table_cell(d->assigned_bus.bus_id, DEP_COLS[3], NULL);
+    ui_table_cell(seats,               DEP_COLS[4], seat_color);
+    ui_table_end_row();
 }
 
+// Prints the bottom line of the table (call it after the last row)
+void departure_print_footer(void) {
+    ui_table_rule(DEP_COLS, DEP_COL_COUNT, UI_BOTTOM);
+}
+
+// Whole table: header, every row, footer
 void print_departure_list(Departure *head) {
     departure_print_header();
     Departure *current = head;
@@ -272,6 +333,7 @@ void print_departure_list(Departure *head) {
         departure_print(current);
         current = current->next;
     }
+    departure_print_footer();
 }
 
 void print_ordered_departure_list(Departure **head) {
@@ -287,12 +349,30 @@ void print_ordered_departure_list(Departure **head) {
 /////  Hado menu options!!!
 
 void display_all(void) {
+    ui_box_header("ALL DEPARTURES", "Every upcoming departure");
+
+    if (current_departure == NULL) {
+        ui_info("There are no upcoming departures.");
+        return;
+    }
+
+    printf("\n");
     print_departure_list(current_departure);
+    ui_success("%d departure(s) displayed.", list_length(current_departure));
 }
 
 
 void display_by_time(void) {
+    ui_box_header("DEPARTURES BY TIME", "From the earliest to the latest");
+
+    if (current_departure == NULL) {
+        ui_info("There are no upcoming departures.");
+        return;
+    }
+
+    printf("\n");
     print_ordered_departure_list(&current_departure);
+    ui_success("%d departure(s) displayed, sorted by time.", list_length(current_departure));
 }
 
 
@@ -309,7 +389,7 @@ void load_departures(const char *path, Departure **head) {
 
     FILE *file = fopen(path, "r");
     if (file == NULL) {
-        perror(path);   /* e.g. "files/current_departures.txt: No such file or directory" */
+        ui_log_warning("Could not open %s (%s).", path, strerror(errno));
         return;
     }
 
@@ -323,7 +403,7 @@ void load_departures(const char *path, Departure **head) {
 
         Departure *node = malloc(sizeof(Departure));
         if (node == NULL) {
-            perror("Failed to allocate Departure node");
+            ui_log_warning("Out of memory while loading %s.", path);
             break;
         }
         memset(node, 0, sizeof(*node));
@@ -339,43 +419,43 @@ void load_departures(const char *path, Departure **head) {
                    &node->departure_time.minutes,
                    bus_id,
                    &node->available_seats) != 9) {
-            fprintf(stderr, "%s line %d: expected 9 fields, line skipped\n", path, line_no);
+            ui_log_warning("%s line %d: expected 9 fields, line skipped", path, line_no);
             free(node);
             continue;
         }
 
-        /* date / time / seats in range */
+        // date / time / seats in range
         if (node->departure_number < 1 ||
             node->departure_time.month < 1 || node->departure_time.month > 12 ||
             node->departure_time.day < 1 || node->departure_time.day > 31 ||
             node->departure_time.hours < 0 || node->departure_time.hours >= 24 ||
             node->departure_time.minutes < 0 || node->departure_time.minutes >= 60 ||
             node->available_seats < 0) {
-            fprintf(stderr, "%s line %d: invalid number/date/time/seats, line skipped\n",
+            ui_log_warning("%s line %d: invalid number/date/time/seats, line skipped",
                     path, line_no);
             free(node);
             continue;
         }
 
-        /* destination must exist */
+        // destination must exist
         if (!is_valid_destination(node->destination)) {
-            fprintf(stderr, "%s line %d: unknown destination '%s', line skipped\n",
+            ui_log_warning("%s line %d: unknown destination '%s', line skipped",
                     path, line_no, node->destination);
             free(node);
             continue;
         }
 
-        /* bus must exist; this also fills bus_capacity, bus_availability, ... */
+        // bus must exist, this also fills struct
         if (!find_bus_by_id(bus_id, &node->assigned_bus)) {
-            fprintf(stderr, "%s line %d: unknown bus '%s', line skipped\n",
+            ui_log_warning("%s line %d: unknown bus '%s', line skipped",
                     path, line_no, bus_id);
             free(node);
             continue;
         }
 
-        /* can't have more free seats than the bus has seats */
+        // can't have more free seats than the bus has seats duhh
         if (node->available_seats > node->assigned_bus.bus_capacity) {
-            fprintf(stderr, "%s line %d: %d seats but bus %s has only %d, line skipped\n",
+            ui_log_warning("%s line %d: %d seats but bus %s has only %d, line skipped",
                     path, line_no, node->available_seats, bus_id,
                     node->assigned_bus.bus_capacity);
             free(node);
@@ -384,7 +464,7 @@ void load_departures(const char *path, Departure **head) {
 
         node->next = NULL;
         if (!list_insert(head, node)) {
-            fprintf(stderr, "%s line %d: duplicate departure %d, line skipped\n",
+            ui_log_warning("%s line %d: duplicate departure %d, line skipped",
                     path, line_no, node->departure_number);
             free(node);
         }
@@ -403,7 +483,7 @@ void save_departures(const char *path, Departure *head) {
 
     FILE *file = fopen(path, "w");
     if (file == NULL) {
-        perror(path);
+        ui_log_warning("Could not write %s (%s).", path, strerror(errno));
         return;
     }
 

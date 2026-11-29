@@ -13,15 +13,9 @@
 #include "destination.h"
 #include "reservation.h"
 #include "feedback.h"
+#include "ui.h"
 
-#define ANSI_RESET   "\033[0m"
-#define ANSI_BOLD    "\033[1m"
-#define ANSI_DIM     "\033[2m"
-#define ANSI_CYAN    "\033[36m"
-#define ANSI_YELLOW  "\033[33m"
-#define ANSI_GREEN   "\033[32m"
-#define ANSI_RED     "\033[31m"
-#define ANSI_MAGENTA "\033[35m"
+
 
 char worker_menu[] =
     "0  - Quit\n"
@@ -52,26 +46,19 @@ char project_info[256] = "";
 
 void show_project_info(void) {}
 
-static void print_box_header(const char *title, const char *subtitle) {
-    printf("\n" ANSI_CYAN ANSI_BOLD);
-    printf("┌──────────────────────────────────────────────────────────┐\n");
-    printf("│  %-56s│\n", title);
-    if (subtitle != NULL && subtitle[0] != '\0') {
-        printf(ANSI_RESET ANSI_DIM ANSI_CYAN "│  %-56s│\n" ANSI_CYAN ANSI_BOLD, subtitle);
-    }
-    printf("└──────────────────────────────────────────────────────────┘\n" ANSI_RESET);
-}
+
 
 const char *determine_user(void) {
     int choice = 0;
 
     while (true) {
-        print_box_header("SELECT ROLE", "Choose how you want to enter the system");
+        ui_box_header("SELECT ROLE", "Choose how you want to enter the system");
 
-        printf("\n  " ANSI_YELLOW ANSI_BOLD "1" ANSI_RESET "  Client\n\n");
-        printf("  " ANSI_YELLOW ANSI_BOLD "2" ANSI_RESET "  Worker\n\n");
+        printf("\n");
+        ui_option(1, "Client");
+        ui_option(2, "Worker");
 
-        choice = read_int_range(ANSI_BOLD "  Enter your choice: " ANSI_RESET, 1, 2);
+        choice = read_int_range("Enter your choice: ", 1, 2);
 
         if (choice == 1) {
             printf(ANSI_GREEN "\n  > You selected Client.\n\n" ANSI_RESET);
@@ -90,12 +77,12 @@ const char *determine_user(void) {
 bool login(void) {
     Credentials creds;
 
-    print_box_header("LOG IN", "Enter your credentials (up to 3 attempts)");
+    ui_box_header("LOG IN", "Enter your credentials (up to 3 attempts)");
 
     for (int tries = 0; tries < 3; tries++) {
         printf(ANSI_DIM "\n  Attempt %d of 3\n" ANSI_RESET, tries + 1);
-        read_string(ANSI_BOLD "  Username: " ANSI_RESET, creds.username, sizeof creds.username);
-        read_string(ANSI_BOLD "  Password: " ANSI_RESET, creds.password, sizeof creds.password);
+        read_string("Username: ", creds.username, sizeof creds.username);
+        read_string("Password: ", creds.password, sizeof creds.password);
 
         bool ok;
         if (strcmp(user_status, "worker") == 0) {
@@ -106,12 +93,12 @@ bool login(void) {
 
         if (ok) {
             strcpy(current_username, creds.username);
-            printf(ANSI_GREEN ANSI_BOLD "\n  > Welcome back, %s!\n\n" ANSI_RESET, current_username);
+            ui_success("Logged in. Welcome back, %s!", current_username);
             return true;
         }
-        printf(ANSI_RED "\n  ! Invalid username or password.\n" ANSI_RESET);
+        ui_inline_error("Invalid username or password.");
     }
-    printf(ANSI_RED ANSI_BOLD "\n  ! Too many attempts.\n\n" ANSI_RESET);
+    ui_error("Too many attempts. Please choose Log in or Sign up again.");
     return false;
 }
 
@@ -119,12 +106,12 @@ bool login(void) {
 bool signup(void) {
     Credentials creds;
 
-    print_box_header("SIGN UP", "Usernames & passwords cannot be empty or contain ';'");
+    ui_box_header("SIGN UP", "Usernames & passwords cannot be empty or contain ';'");
 
     for (int tries = 0; tries < 3; tries++) {
         printf(ANSI_DIM "\n  Attempt %d of 3\n" ANSI_RESET, tries + 1);
-        read_string(ANSI_BOLD "  Choose a username: " ANSI_RESET, creds.username, sizeof creds.username);
-        read_string(ANSI_BOLD "  Choose a password: " ANSI_RESET, creds.password, sizeof creds.password);
+        read_string("Choose a username: ", creds.username, sizeof creds.username);
+        read_string("Choose a password: ", creds.password, sizeof creds.password);
 
         bool registered;
         if (strcmp(user_status, "worker") == 0) {
@@ -135,14 +122,14 @@ bool signup(void) {
 
         if (registered) {
             strcpy(current_username, creds.username);
-            printf(ANSI_GREEN ANSI_BOLD "\n  > Account created. Welcome, %s!\n\n" ANSI_RESET, current_username);
+            ui_success("Account created. Welcome, %s!", current_username);
             return true;
         }
 
-        printf(ANSI_RED "\n  ! Could not create account (username taken or contains ';').\n" ANSI_RESET);
+        ui_inline_error("Could not create account (username taken or contains ';').");
     }
 
-    printf(ANSI_RED ANSI_BOLD "\n  ! Too many attempts.\n\n" ANSI_RESET);
+    ui_error("Too many attempts. Please choose Log in or Sign up again.");
     return false;
 }
 
@@ -153,12 +140,13 @@ bool authentication(void) {
         : "Client Portal - Log in or create an account";
 
     while (true) {
-        print_box_header("AUTHENTICATION", subtitle);
+        ui_box_header("AUTHENTICATION", subtitle);
 
-        printf("\n  " ANSI_YELLOW ANSI_BOLD "1" ANSI_RESET "  Log in\n\n");
-        printf("  " ANSI_YELLOW ANSI_BOLD "2" ANSI_RESET "  Sign up\n\n");
+        printf("\n");
+        ui_option(1, "Log in");
+        ui_option(2, "Sign up");
 
-        choice = read_int_range(ANSI_BOLD "  Enter your choice: " ANSI_RESET, 1, 2);
+        choice = read_int_range("Enter your choice: ", 1, 2);
 
         if (choice == 1) {
             if (login()) {
@@ -179,7 +167,7 @@ void time_update(void) {
 
 void show_menu(void) {
     if (strcmp(user_status, "worker") == 0) {
-        print_box_header("WORKER CONTROL PANEL", NULL);
+        ui_box_header("WORKER CONTROL PANEL", NULL);
 
         printf(ANSI_YELLOW ANSI_BOLD "\n  Departures & Schedules\n" ANSI_RESET);
         printf("    " ANSI_CYAN "1" ANSI_RESET "  Add departure         " ANSI_CYAN "2" ANSI_RESET "  Delete departure\n\n");
@@ -198,7 +186,7 @@ void show_menu(void) {
         printf(ANSI_DIM "  ──────────────────────────────────────────────────────────\n" ANSI_RESET);
         printf("    " ANSI_RED ANSI_BOLD "0" ANSI_RESET "  Save & Quit\n\n");
     } else {
-        print_box_header("CLIENT MENU", NULL);
+        ui_box_header("CLIENT MENU", NULL);
 
         printf(ANSI_YELLOW ANSI_BOLD "\n  Reservations\n" ANSI_RESET);
         printf("    " ANSI_CYAN "1" ANSI_RESET "  Reserve seat          " ANSI_CYAN "3" ANSI_RESET "  Cancel reservation\n\n");
@@ -218,15 +206,14 @@ void show_menu(void) {
 
 int take_user_choice(void) {
     if (strcmp(user_status, "worker") == 0) {
-        return read_int_range(ANSI_BOLD "  Your choice: " ANSI_RESET, 0, 14);
+        return read_int_range("Your choice: ", 0, 14);
     }
-    return read_int_range(ANSI_BOLD "  Your choice: " ANSI_RESET, 0, 7);
+    return read_int_range("Your choice: ", 0, 7);
 }
 
 void do_the_task(int choice) {
     if (strcmp(user_status, "worker") == 0) {
         switch (choice) {
-            case 0:  save_and_quit();                      break;
             case 1:  add_departure();                      break;
             case 2:  delete_departure_menu();               break;
             case 3:  modify_time(current_departure);       break;
@@ -244,7 +231,6 @@ void do_the_task(int choice) {
         }
     } else {
         switch (choice) {
-            case 0:  save_and_quit();                      break;
             case 1:  reserve_seat(current_departure);      break;
             case 2:  search_departure(current_departure, 2); break;
             case 3:  cancel_reservation(current_departure); break;
@@ -272,6 +258,8 @@ void load_files(void) {
 }
 
 void save_and_quit(void) {
+    ui_box_header("SAVE & QUIT", "Writing all changes to the files");
+
     save_departures(FILE_CURRENT_DEPARTURES, current_departure);
     save_departures(FILE_OLD_DEPARTURES, past_departure);
     save_buses();
@@ -283,4 +271,7 @@ void save_and_quit(void) {
     } else {
         save_user_logins(&client_logins, FILE_PASS_CLIENT);
     }
+
+    // a file that could not be written shows a yellow warning above this box
+    ui_success("Saving finished. Goodbye, %s!", current_username);
 }
