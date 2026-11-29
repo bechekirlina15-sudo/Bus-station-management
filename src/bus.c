@@ -11,6 +11,7 @@
 #include "data.h"
 #include "input.h"
 #include "ui.h"
+#include "list.h"
 
 
 
@@ -386,8 +387,130 @@ void free_buses(void)
     buses = NULL;
 }
 
+/////////////////////////////////////////////////////////////////////////////////////////////////////
+///  Delete (worker option 9)
+/////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// How many departures of this list use this bus
+static int count_departures_using_bus(Departure *head, const char *bus_id)
+{
+    int count = 0;
+    for (Departure *d = head; d != NULL; d = d->next) {
+        if (strcmp(d->assigned_bus.bus_id, bus_id) == 0) {
+            count++;
+        }
+    }
+    return count;
+}
+
+// Table of every bus: ID | Capacity | Status | Upcoming departures
+static void print_bus_table(void)
+{
+    const int cols[] = { 12, 8, 13, 10 };
+
+    ui_table_rule(cols, 4, UI_TOP);
+    ui_table_cell("Bus ID",     cols[0], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Capacity",   cols[1], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Status",     cols[2], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Departures", cols[3], ANSI_YELLOW ANSI_BOLD);
+    ui_table_end_row();
+    ui_table_rule(cols, 4, UI_MIDDLE);
+
+    for (Bus *b = buses; b != NULL; b = b->next) {
+        char capacity[16], used[16];
+        snprintf(capacity, sizeof capacity, "%d", b->bus_capacity);
+        snprintf(used, sizeof used, "%d", count_departures_using_bus(current_departure, b->bus_id));
+
+        ui_table_cell(b->bus_id, cols[0], ANSI_BOLD);
+        ui_table_cell(capacity,  cols[1], NULL);
+        ui_table_cell(b->bus_availability ? "available" : "not available", cols[2],
+                      b->bus_availability ? ANSI_GREEN : ANSI_RED);
+        ui_table_cell(used,      cols[3], NULL);
+        ui_table_end_row();
+    }
+    ui_table_rule(cols, 4, UI_BOTTOM);
+}
+
+// Worker option 9: delete a bus
 void delete_bus(void)
 {
-    ui_box_header("DELETE BUS", NULL);
-    ui_info("Deleting a bus is not available yet. Nothing was changed.");
+    ui_box_header("DELETE BUS", "A bus used by an upcoming departure can't be deleted");
+
+    if (buses == NULL) {
+        ui_info("There are no buses in the system.");
+        return;
+    }
+
+    printf("\n");
+    print_bus_table();
+    printf("\n");
+
+    char id[BUS_ID_MAX];
+    read_string("Bus ID to delete: ", id, sizeof(id));
+
+    Bus *bus = find_bus_node(id);
+    if (bus == NULL) {
+        ui_error("Bus %s was not found. Nothing was deleted.", id);
+        return;
+    }
+
+    // 1) Still used by upcoming departures -> refuse and show them
+    int upcoming = count_departures_using_bus(current_departure, bus->bus_id);
+    if (upcoming > 0) {
+        printf(ANSI_MAGENTA ANSI_BOLD "\n  Upcoming departures using bus %s\n" ANSI_RESET, bus->bus_id);
+        departure_print_header();
+        for (Departure *d = current_departure; d != NULL; d = d->next) {
+            if (strcmp(d->assigned_bus.bus_id, bus->bus_id) == 0) {
+                departure_print(d);
+            }
+        }
+        departure_print_footer();
+        ui_error("Bus %s is used by %d upcoming departure(s). Delete those departures "
+                 "first. The bus was not deleted.", bus->bus_id, upcoming);
+        return;
+    }
+
+    // 2) Ask before deleting
+    int past = count_departures_using_bus(past_departure, bus->bus_id);
+    if (past > 0) {
+        printf(ANSI_YELLOW "\n  ! %d past departure(s) used this bus. They will be removed\n"
+               "    from the history too.\n" ANSI_RESET, past);
+    }
+    printf("\n");
+    if (read_int_range("Delete this bus? (1 = yes, 0 = no): ", 0, 1) == 0) {
+        ui_info("You went back. Bus %s was not deleted.", bus->bus_id);
+        return;
+    }
+
+    // 3) Remove the past departures that used it
+    Departure *d = past_departure;
+    while (d != NULL) {
+        Departure *next = d->next;                // saved before d is freed
+        if (strcmp(d->assigned_bus.bus_id, bus->bus_id) == 0) {
+            list_delete(&past_departure, d->departure_number);
+        }
+        d = next;
+    }
+
+    // 4) Unlink the bus from the list and free it
+    char deleted_id[BUS_ID_MAX];
+    strcpy(deleted_id, bus->bus_id);              // keep the name for the message
+
+    if (buses == bus) {
+        buses = bus->next;                        // it was the first node
+    } else {
+        Bus *prev = buses;
+        while (prev->next != bus) {
+            prev = prev->next;
+        }
+        prev->next = bus->next;
+    }
+    free(bus);
+
+    if (past > 0) {
+        ui_success("Bus %s was deleted, with %d past departure(s) from the history.",
+                   deleted_id, past);
+    } else {
+        ui_success("Bus %s was deleted.", deleted_id);
+    }
 }

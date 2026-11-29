@@ -3,12 +3,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 #include "destination.h"
-#include "data.h"    // destinations, FILE_DESTINATIONS
-#include "input.h"   // read_int_range, read_string
+#include "data.h"
+#include "input.h"
 #include "ui.h"
-#include <errno.h>
+#include "list.h"
+
 
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -85,7 +87,7 @@ void load_destination(void)
         int duration = 0;
 
         // Handles only lines that follow the format "Oran;270"
-        // %63[^;] keeps spaces so "Tizi Ouzou" works 
+        // %63[^;] keeps spaces so "Tizi Ouzou" works
         // cool right?
         if (sscanf(line, "%63[^;];%d", name, &duration) != 2) {
             ui_log_warning("%s line %d: expected 2 fields, line skipped",
@@ -189,7 +191,7 @@ void add_destination(void)
 }
 
 
-// Returns destination duration/distance value for a destination name or 0 if not found 
+// Returns destination duration/distance value for a destination name or 0 if not found
 int get_destination_duration(const char *dest_name)
 {
     if (dest_name == NULL) {
@@ -221,8 +223,128 @@ void free_destinations(void)
     destinations = NULL;
 }
 
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////
+////  Delete worker option 11
+/////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// How many departures of this list go to this destination
+static int count_departures_to(Departure *head, const char *name)
+{
+    int count = 0;
+    for (Departure *d = head; d != NULL; d = d->next) {
+        if (same_name_ignore_case(d->destination, name)) {
+            count++;
+        }
+    }
+    return count;
+}
+
+// Table of every destination: Destination | Duration | Upcoming departures
+static void print_destination_table(void)
+{
+    const int cols[] = { 16, 10, 10 };
+
+    ui_table_rule(cols, 3, UI_TOP);
+    ui_table_cell("Destination", cols[0], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Duration",    cols[1], ANSI_YELLOW ANSI_BOLD);
+    ui_table_cell("Departures",  cols[2], ANSI_YELLOW ANSI_BOLD);
+    ui_table_end_row();
+    ui_table_rule(cols, 3, UI_MIDDLE);
+
+    for (Destination *dest = destinations; dest != NULL; dest = dest->next) {
+        char duration[16], used[16];
+        snprintf(duration, sizeof duration, "%d min", dest->duration);
+        snprintf(used, sizeof used, "%d", count_departures_to(current_departure, dest->name));
+
+        ui_table_cell(dest->name, cols[0], ANSI_BOLD);
+        ui_table_cell(duration,   cols[1], NULL);
+        ui_table_cell(used,       cols[2], NULL);
+        ui_table_end_row();
+    }
+    ui_table_rule(cols, 3, UI_BOTTOM);
+}
+
+// W option 11-> delete a destination
+
 void delete_destination(void)
 {
-    ui_box_header("DELETE DESTINATION", NULL);
-    ui_info("Deleting a destination is not available yet. Nothing was changed.");
+    ui_box_header("DELETE DESTINATION", "A destination with upcoming departures can't be deleted");
+
+    if (destinations == NULL) {
+        ui_info("There are no destinations in the system.");
+        return;
+    }
+
+    printf("\n");
+    print_destination_table();
+    printf("\n");
+
+    char name[DEST_NAME_MAX];
+    read_string("Destination to delete: ", name, sizeof(name));
+
+    Destination *dest = find_destination_node(name);   // ignores upper/lower case
+    if (dest == NULL) {
+        ui_error("Destination %s was not found. Nothing was deleted.", name);
+        return;
+    }
+
+    // used by upcoming departures   sorry can't delete
+    int upcoming = count_departures_to(current_departure, dest->name);
+    if (upcoming > 0) {
+        printf(ANSI_MAGENTA ANSI_BOLD "\n  Upcoming departures to %s\n" ANSI_RESET, dest->name);
+        departure_print_header();
+        for (Departure *d = current_departure; d != NULL; d = d->next) {
+            if (same_name_ignore_case(d->destination, dest->name)) {
+                departure_print(d);
+            }
+        }
+        departure_print_footer();
+        ui_error("%s has %d upcoming departure(s). Delete those departures first. "
+                 "The destination was not deleted.", dest->name, upcoming);
+        return;
+    }
+
+
+    int past = count_departures_to(past_departure, dest->name);
+    if (past > 0) {
+        printf(ANSI_YELLOW "\n  ! %d past departure(s) went to %s. They will be removed\n"
+               "    from the history too.\n" ANSI_RESET, past, dest->name);
+    }
+    printf("\n");
+    if (read_int_range("Delete this destination? (1 = yes, 0 = no): ", 0, 1) == 0) {
+        ui_info("You went back. %s was not deleted.", dest->name);
+        return;
+    }
+
+    Departure *d = past_departure;
+    while (d != NULL) {
+        Departure *next = d->next;
+        if (same_name_ignore_case(d->destination, dest->name)) {
+            list_delete(&past_departure, d->departure_number);
+        }
+        d = next;
+    }
+
+    // 4) Unlink the destination from the list and free it
+    char deleted_name[DEST_NAME_MAX];
+    strcpy(deleted_name, dest->name);             // keep the name for the message
+
+    if (destinations == dest) {
+        destinations = dest->next;                // it was the first node
+    } else {
+        Destination *prev = destinations;
+        while (prev->next != dest) {
+            prev = prev->next;
+        }
+        prev->next = dest->next;
+    }
+    free(dest);
+
+    if (past > 0) {
+        ui_success("Destination %s was deleted, with %d past departure(s) from the history.",
+                   deleted_name, past);
+    } else {
+        ui_success("Destination %s was deleted.", deleted_name);
+    }
 }
