@@ -26,5 +26,3 @@ Makefile:
 
 
 NOTICE: make sure to comment and to describe your changes in the PUSH comment!
-~~~~~~
->>>>>>> 989b4458af4f9712261636b58511c73b89b14b3e

@@ -2,6 +2,8 @@
 #define INPUT_H
 
 #include "departure.h"
+#include <stdbool.h>
+
 
 void clear_input_buffer(void);
 int read_int(const char *prompt);

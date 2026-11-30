@@ -2,10 +2,11 @@
 #include "data.h"
 #include <stddef.h>
 
-Departure *current_departure = NULL;[cite: 2]
-Departure *past_departure = NULL;[cite: 2]
-Bus *buses = NULL;[cite: 2]
-Destination *destinations = NULL;[cite: 2]
+Departure *current_departure = NULL;
+Departure *past_departure = NULL;
+Bus *buses = NULL;
+Destination *destinations = NULL;
+Reservation *reservations = NULL;
 
-char current_username[64] = "";
-char user_status[20] = "";[cite: 3]
+char current_username[MAX_LOGIN_LEN] = "";
+char user_status[20] = "";
