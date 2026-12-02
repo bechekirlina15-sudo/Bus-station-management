@@ -44,7 +44,18 @@ char client_menu[] =
 
 char project_info[256] = "";
 
-void show_project_info(void) {}
+void show_project_info(void) {    printf(
+    "Project: Bus station management.\n"
+    "Prepared by:\n"
+    "          Student1: Zaoui       Nihal       252531494804\n"
+    "          Student2: Benzaoui    Asma        252531773119\n"
+    "          Student3: BECHEKIR    LINA        252531641009\n"
+    "          Student4: Bakhtaoui   Malak       252531214209\n"
+    "\n"
+    "Groupe number 2\n"
+    "Supervised by : Dr.LAACHEMI\n"
+    "                                         Academic Year : 2026-2027\n"
+    );}
 
 
 
